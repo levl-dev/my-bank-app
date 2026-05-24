@@ -9,8 +9,8 @@
 		<version>0.0.1-SNAPSHOT</version>
 	</parent>
 
-	<artifactId>my-bank-front-app</artifactId>
-	<name>my-bank-front-app</name>
+	<artifactId>front-ui</artifactId>
+	<name>front-ui</name>
 	<description>My Bank Front Application</description>
 
 	<dependencies>

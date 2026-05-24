@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: front-ui
+
+app:
+  gateway:
+    base-url: http://localhost:8085
+
+server:
+  port: 8080
