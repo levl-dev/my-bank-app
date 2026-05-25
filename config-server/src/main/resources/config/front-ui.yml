@@ -1,0 +1,3 @@
+app:
+  gateway:
+    base-url: http://localhost:8085

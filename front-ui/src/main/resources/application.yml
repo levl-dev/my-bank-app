@@ -1,15 +1,8 @@
 spring:
   application:
     name: front-ui
-
-app:
-  gateway:
-    base-url: http://localhost:8085
+  config:
+    import: configserver:http://localhost:8888
 
 server:
   port: 8080
-
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
