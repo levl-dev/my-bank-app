@@ -5,25 +5,25 @@ spring:
     gateway:
       routes:
         - id: accounts-service
-          uri: http://localhost:8081
+          uri: lb://accounts-service
           predicates:
             - Path=/api/accounts/**
           filters:
             - StripPrefix=2
         - id: cash-service
-          uri: http://localhost:8082
+          uri: lb://cash-service
           predicates:
             - Path=/api/cash/**
           filters:
             - StripPrefix=2
         - id: transfer-service
-          uri: http://localhost:8083
+          uri: lb://transfer-service
           predicates:
             - Path=/api/transfer/**
           filters:
             - StripPrefix=2
         - id: notifications-service
-          uri: http://localhost:8084
+          uri: lb://notifications-service
           predicates:
             - Path=/api/notifications/**
           filters:
@@ -31,3 +31,8 @@ spring:
 
 server:
   port: 8085
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
