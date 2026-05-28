@@ -1,3 +1,5 @@
 app:
   gateway:
     base-url: http://localhost:8085
+  dev:
+    user-login: ivan
