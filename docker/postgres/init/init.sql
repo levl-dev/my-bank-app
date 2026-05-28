@@ -18,3 +18,27 @@ VALUES
     ('petr', 'Petr Petrov', '1992-02-02', 500.00, 0),
     ('anna', 'Anna Smirnova', '1995-03-03', 700.00, 0)
 ON CONFLICT (login) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS notifications.notifications (
+    id BIGSERIAL PRIMARY KEY,
+    recipient_login VARCHAR(100) NOT NULL,
+    type VARCHAR(100) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cash.cash_operations (
+    id BIGSERIAL PRIMARY KEY,
+    login VARCHAR(100) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    amount NUMERIC(19, 2) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transfer.transfer_operations (
+    id BIGSERIAL PRIMARY KEY,
+    from_login VARCHAR(100) NOT NULL,
+    to_login VARCHAR(100) NOT NULL,
+    amount NUMERIC(19, 2) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
