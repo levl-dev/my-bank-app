@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import ru.yandex.practicum.mybankfront.gateway.dto.AccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.MoneyOperationRequest;
-import ru.yandex.practicum.mybankfront.security.CurrentUserProvider;
+import ru.yandex.practicum.mybankfront.security.OAuth2AccessTokenProvider;
 
 import java.math.BigDecimal;
 
@@ -13,17 +13,17 @@ import java.math.BigDecimal;
 public class CashGatewayClient {
 
 	private final RestClient gatewayRestClient;
-	private final CurrentUserProvider currentUserProvider;
+	private final OAuth2AccessTokenProvider accessTokenProvider;
 
-	public CashGatewayClient(RestClient gatewayRestClient, CurrentUserProvider currentUserProvider) {
+	public CashGatewayClient(RestClient gatewayRestClient, OAuth2AccessTokenProvider accessTokenProvider) {
 		this.gatewayRestClient = gatewayRestClient;
-		this.currentUserProvider = currentUserProvider;
+		this.accessTokenProvider = accessTokenProvider;
 	}
 
 	public AccountResponse deposit(BigDecimal amount) {
 		return gatewayRestClient.post()
 				.uri("/api/cash/deposit")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.header("Authorization", bearerToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new MoneyOperationRequest(amount))
 				.retrieve()
@@ -33,11 +33,15 @@ public class CashGatewayClient {
 	public AccountResponse withdraw(BigDecimal amount) {
 		return gatewayRestClient.post()
 				.uri("/api/cash/withdraw")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.header("Authorization", bearerToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new MoneyOperationRequest(amount))
 				.retrieve()
 				.body(AccountResponse.class);
+	}
+
+	private String bearerToken() {
+		return "Bearer " + accessTokenProvider.getAccessToken();
 	}
 
 }

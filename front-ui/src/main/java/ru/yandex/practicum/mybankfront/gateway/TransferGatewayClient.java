@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import ru.yandex.practicum.mybankfront.gateway.dto.AccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.TransferRequest;
-import ru.yandex.practicum.mybankfront.security.CurrentUserProvider;
+import ru.yandex.practicum.mybankfront.security.OAuth2AccessTokenProvider;
 
 import java.math.BigDecimal;
 
@@ -13,21 +13,25 @@ import java.math.BigDecimal;
 public class TransferGatewayClient {
 
 	private final RestClient gatewayRestClient;
-	private final CurrentUserProvider currentUserProvider;
+	private final OAuth2AccessTokenProvider accessTokenProvider;
 
-	public TransferGatewayClient(RestClient gatewayRestClient, CurrentUserProvider currentUserProvider) {
+	public TransferGatewayClient(RestClient gatewayRestClient, OAuth2AccessTokenProvider accessTokenProvider) {
 		this.gatewayRestClient = gatewayRestClient;
-		this.currentUserProvider = currentUserProvider;
+		this.accessTokenProvider = accessTokenProvider;
 	}
 
 	public AccountResponse transfer(String toLogin, BigDecimal amount) {
 		return gatewayRestClient.post()
 				.uri("/api/transfer/transfer")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.header("Authorization", bearerToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new TransferRequest(toLogin, amount))
 				.retrieve()
 				.body(AccountResponse.class);
+	}
+
+	private String bearerToken() {
+		return "Bearer " + accessTokenProvider.getAccessToken();
 	}
 
 }

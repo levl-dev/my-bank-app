@@ -1,10 +1,11 @@
 package ru.yandex.practicum.mybank.accounts.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import ru.yandex.practicum.mybank.accounts.dto.AccountResponse;
 import ru.yandex.practicum.mybank.accounts.dto.OtherAccountResponse;
@@ -23,23 +24,27 @@ public class AccountController {
 	}
 
 	@GetMapping("/me")
-	public AccountResponse getCurrentAccount(@RequestHeader("X-User-Login") String login) {
-		return AccountResponse.from(accountService.getCurrentAccount(login));
+	public AccountResponse getCurrentAccount(@AuthenticationPrincipal Jwt jwt) {
+		return AccountResponse.from(accountService.getCurrentAccount(getLogin(jwt)));
 	}
 
 	@PutMapping("/me")
 	public AccountResponse updateCurrentAccount(
-			@RequestHeader("X-User-Login") String login,
+			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody UpdateAccountRequest request
 	) {
 		return AccountResponse.from(
-				accountService.updateCurrentAccount(login, request.fullName(), request.birthDate())
+				accountService.updateCurrentAccount(getLogin(jwt), request.fullName(), request.birthDate())
 		);
 	}
 
-	@GetMapping("/others")
-	public List<OtherAccountResponse> getOtherAccounts(@RequestHeader("X-User-Login") String login) {
-		return accountService.getOtherAccounts(login);
+	@GetMapping("/transfer-targets")
+	public List<OtherAccountResponse> getTransferTargets(@AuthenticationPrincipal Jwt jwt) {
+		return accountService.getOtherAccounts(getLogin(jwt));
+	}
+
+	private String getLogin(Jwt jwt) {
+		return jwt.getClaimAsString("preferred_username");
 	}
 
 }

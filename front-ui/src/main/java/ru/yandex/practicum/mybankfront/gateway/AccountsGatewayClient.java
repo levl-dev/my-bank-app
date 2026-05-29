@@ -7,7 +7,7 @@ import org.springframework.web.client.RestClient;
 import ru.yandex.practicum.mybankfront.gateway.dto.AccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.OtherAccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.UpdateAccountRequest;
-import ru.yandex.practicum.mybankfront.security.CurrentUserProvider;
+import ru.yandex.practicum.mybankfront.security.OAuth2AccessTokenProvider;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,17 +16,17 @@ import java.util.List;
 public class AccountsGatewayClient {
 
 	private final RestClient gatewayRestClient;
-	private final CurrentUserProvider currentUserProvider;
+	private final OAuth2AccessTokenProvider accessTokenProvider;
 
-	public AccountsGatewayClient(RestClient gatewayRestClient, CurrentUserProvider currentUserProvider) {
+	public AccountsGatewayClient(RestClient gatewayRestClient, OAuth2AccessTokenProvider accessTokenProvider) {
 		this.gatewayRestClient = gatewayRestClient;
-		this.currentUserProvider = currentUserProvider;
+		this.accessTokenProvider = accessTokenProvider;
 	}
 
 	public AccountResponse getCurrentAccount() {
 		return gatewayRestClient.get()
 				.uri("/api/accounts/me")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.header("Authorization", bearerToken())
 				.retrieve()
 				.body(AccountResponse.class);
 	}
@@ -34,7 +34,7 @@ public class AccountsGatewayClient {
 	public AccountResponse updateCurrentAccount(String fullName, LocalDate birthDate) {
 		return gatewayRestClient.put()
 				.uri("/api/accounts/me")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.header("Authorization", bearerToken())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new UpdateAccountRequest(fullName, birthDate))
 				.retrieve()
@@ -43,11 +43,15 @@ public class AccountsGatewayClient {
 
 	public List<OtherAccountResponse> getTransferTargets() {
 		return gatewayRestClient.get()
-				.uri("/api/accounts/others")
-				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
+				.uri("/api/accounts/transfer-targets")
+				.header("Authorization", bearerToken())
 				.retrieve()
 				.body(new ParameterizedTypeReference<>() {
 				});
+	}
+
+	private String bearerToken() {
+		return "Bearer " + accessTokenProvider.getAccessToken();
 	}
 
 }
