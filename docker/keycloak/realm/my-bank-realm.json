@@ -1,0 +1,206 @@
+{
+  "realm": "my-bank",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "accounts.read",
+        "description": "Read accounts",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "accounts.write",
+        "description": "Write accounts",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "cash.write",
+        "description": "Write cash operations",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "transfer.write",
+        "description": "Write transfer operations",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "notifications.write",
+        "description": "Write notifications",
+        "composite": false,
+        "clientRole": false
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "front-ui",
+      "name": "front-ui",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "front-ui-secret",
+      "redirectUris": [
+        "http://localhost:8080/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "accounts-service",
+      "name": "accounts-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "accounts-service-secret",
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "cash-service",
+      "name": "cash-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "cash-service-secret",
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "transfer-service",
+      "name": "transfer-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "transfer-service-secret",
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "notifications-service",
+      "name": "notifications-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "notifications-service-secret",
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false
+    }
+  ],
+  "users": [
+    {
+      "username": "ivan",
+      "enabled": true,
+      "email": "ivan@bank.local",
+      "emailVerified": true,
+      "firstName": "Ivan",
+      "lastName": "Ivanov",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "accounts.read",
+        "accounts.write",
+        "cash.write",
+        "transfer.write"
+      ]
+    },
+    {
+      "username": "petr",
+      "enabled": true,
+      "email": "petr@bank.local",
+      "firstName": "Petr",
+      "lastName": "Petrov",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    },
+    {
+      "username": "anna",
+      "enabled": true,
+      "email": "anna@bank.local",
+      "firstName": "Anna",
+      "lastName": "Smirnova",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    },
+    {
+      "username": "service-account-accounts-service",
+      "enabled": true,
+      "serviceAccountClientId": "accounts-service",
+      "realmRoles": [
+        "notifications.write"
+      ]
+    },
+    {
+      "username": "service-account-cash-service",
+      "enabled": true,
+      "serviceAccountClientId": "cash-service",
+      "realmRoles": [
+        "accounts.write",
+        "notifications.write"
+      ]
+    },
+    {
+      "username": "service-account-transfer-service",
+      "enabled": true,
+      "serviceAccountClientId": "transfer-service",
+      "realmRoles": [
+        "accounts.write",
+        "notifications.write"
+      ]
+    }
+  ]
+}

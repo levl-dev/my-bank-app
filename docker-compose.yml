@@ -12,5 +12,17 @@ services:
       - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: my-bank-keycloak
+    ports:
+      - "8089:8080"
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - ./docker/keycloak/realm:/opt/keycloak/data/import:ro
+
 volumes:
   postgres_data:
