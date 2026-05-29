@@ -1,11 +1,11 @@
 package ru.yandex.practicum.mybankfront.gateway;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import ru.yandex.practicum.mybankfront.gateway.dto.AccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.MoneyOperationRequest;
+import ru.yandex.practicum.mybankfront.security.CurrentUserProvider;
 
 import java.math.BigDecimal;
 
@@ -13,20 +13,17 @@ import java.math.BigDecimal;
 public class CashGatewayClient {
 
 	private final RestClient gatewayRestClient;
-	private final String userLogin;
+	private final CurrentUserProvider currentUserProvider;
 
-	public CashGatewayClient(
-			RestClient gatewayRestClient,
-			@Value("${app.dev.user-login}") String userLogin
-	) {
+	public CashGatewayClient(RestClient gatewayRestClient, CurrentUserProvider currentUserProvider) {
 		this.gatewayRestClient = gatewayRestClient;
-		this.userLogin = userLogin;
+		this.currentUserProvider = currentUserProvider;
 	}
 
 	public AccountResponse deposit(BigDecimal amount) {
 		return gatewayRestClient.post()
 				.uri("/api/cash/deposit")
-				.header("X-User-Login", userLogin)
+				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new MoneyOperationRequest(amount))
 				.retrieve()
@@ -36,7 +33,7 @@ public class CashGatewayClient {
 	public AccountResponse withdraw(BigDecimal amount) {
 		return gatewayRestClient.post()
 				.uri("/api/cash/withdraw")
-				.header("X-User-Login", userLogin)
+				.header("X-User-Login", currentUserProvider.getCurrentUserLogin())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new MoneyOperationRequest(amount))
 				.retrieve()
