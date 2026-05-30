@@ -76,7 +76,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "authorizationServicesEnabled": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     },
     {
       "clientId": "cash-service",
@@ -91,7 +91,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "authorizationServicesEnabled": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     },
     {
       "clientId": "transfer-service",
@@ -106,7 +106,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "authorizationServicesEnabled": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     },
     {
       "clientId": "notifications-service",
@@ -121,7 +121,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "authorizationServicesEnabled": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": true
     }
   ],
   "users": [

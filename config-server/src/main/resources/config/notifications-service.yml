@@ -10,3 +10,8 @@ spring:
       hibernate:
         default_schema: notifications
     show-sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8089/realms/my-bank

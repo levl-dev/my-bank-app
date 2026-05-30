@@ -2,7 +2,6 @@ package ru.yandex.practicum.mybank.accounts.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -18,10 +17,12 @@ public class SecurityConfig {
 				.csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/ping").permitAll()
-						.requestMatchers("/internal/**").permitAll()
-						.anyRequest().authenticated()
+						.requestMatchers("/internal/accounts/**").hasAuthority("ROLE_accounts.write")
+						.requestMatchers("/me", "/transfer-targets").authenticated()
+						.anyRequest().denyAll()
 				)
-				.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+				.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
+						jwt.jwtAuthenticationConverter(KeycloakJwtAuthenticationConverter.create())));
 		return http.build();
 	}
 
