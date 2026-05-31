@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: cash-service
+  cloud:
+    config:
+      enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8089/realms/my-bank
+      client:
+        provider:
+          keycloak:
+            token-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/token
+        registration:
+          cash-service:
+            provider: keycloak
+            client-id: cash-service
+            client-secret: cash-service-secret
+            authorization-grant-type: client_credentials
+
+server:
+  port: 8082
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+app:
+  clients:
+    accounts-service:
+      url: http://localhost:8091
+    notifications-service:
+      url: http://localhost:8092
