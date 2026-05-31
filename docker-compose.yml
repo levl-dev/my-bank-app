@@ -1,3 +1,14 @@
+x-config-env: &config-env
+  SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+
+x-jwt-env: &jwt-env
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs
+
+x-oauth-client-env: &oauth-client-env
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/my-bank/protocol/openid-connect/token
+
 services:
   postgres:
     image: postgres:18
@@ -19,10 +30,147 @@ services:
       - "8089:8080"
     command: start-dev --import-realm
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8089
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
     volumes:
       - ./docker/keycloak/realm:/opt/keycloak/data/import:ro
+
+  config-server:
+    build: ./config-server
+    container_name: my-bank-config-server
+    restart: on-failure
+    ports:
+      - "8888:8888"
+    environment:
+      SPRING_APPLICATION_NAME: config-server
+
+  discovery-server:
+    build: ./discovery-server
+    container_name: my-bank-discovery-server
+    restart: on-failure
+    ports:
+      - "8761:8761"
+    depends_on:
+      - config-server
+    environment:
+      SPRING_APPLICATION_NAME: discovery-server
+
+  accounts-service:
+    build: ./accounts-service
+    container_name: my-bank-accounts-service
+    restart: on-failure
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+      - keycloak
+      - config-server
+      - discovery-server
+    environment:
+      <<: [*config-env, *jwt-env]
+      SPRING_APPLICATION_NAME: accounts-service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/my_bank?currentSchema=accounts
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: 123456
+
+  cash-service:
+    build: ./cash-service
+    container_name: my-bank-cash-service
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - keycloak
+      - config-server
+      - discovery-server
+      - accounts-service
+      - notifications-service
+    environment:
+      <<: [*config-env, *jwt-env, *oauth-client-env]
+      SPRING_APPLICATION_NAME: cash-service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/my_bank?currentSchema=cash
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: 123456
+
+  transfer-service:
+    build: ./transfer-service
+    container_name: my-bank-transfer-service
+    restart: on-failure
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+      - keycloak
+      - config-server
+      - discovery-server
+      - accounts-service
+      - notifications-service
+    environment:
+      <<: [*config-env, *jwt-env, *oauth-client-env]
+      SPRING_APPLICATION_NAME: transfer-service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/my_bank?currentSchema=transfer
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: 123456
+
+  notifications-service:
+    build: ./notifications-service
+    container_name: my-bank-notifications-service
+    restart: on-failure
+    ports:
+      - "8084:8084"
+    depends_on:
+      - postgres
+      - keycloak
+      - config-server
+      - discovery-server
+    environment:
+      <<: [*config-env, *jwt-env]
+      SPRING_APPLICATION_NAME: notifications-service
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/my_bank?currentSchema=notifications
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: 123456
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: my-bank-gateway-service
+    restart: on-failure
+    ports:
+      - "8085:8085"
+    depends_on:
+      - config-server
+      - discovery-server
+      - keycloak
+      - accounts-service
+      - cash-service
+      - transfer-service
+      - notifications-service
+    environment:
+      <<: [*config-env, *jwt-env]
+      SPRING_APPLICATION_NAME: gateway-service
+
+  front-ui:
+    build: ./front-ui
+    container_name: my-bank-front-ui
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    depends_on:
+      - config-server
+      - discovery-server
+      - keycloak
+      - gateway-service
+    environment:
+      <<: [*config-env]
+      SPRING_APPLICATION_NAME: front-ui
+      APP_GATEWAY_BASE_URL: http://gateway-service:8085
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI: http://localhost:8089/realms/my-bank/protocol/openid-connect/auth
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/my-bank/protocol/openid-connect/token
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USER_INFO_URI: http://keycloak:8080/realms/my-bank/protocol/openid-connect/userinfo
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs
 
 volumes:
   postgres_data:

@@ -4,7 +4,10 @@ spring:
       client:
         provider:
           keycloak:
-            issuer-uri: http://localhost:8089/realms/my-bank
+            authorization-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/auth
+            token-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/token
+            user-info-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/userinfo
+            jwk-set-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/certs
             user-name-attribute: preferred_username
         registration:
           keycloak:
