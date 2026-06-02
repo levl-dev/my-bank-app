@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS cash.cash_operations (
     amount NUMERIC(19, 2) NOT NULL,
     created_at TIMESTAMP NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_cash_operations_login
+    ON cash.cash_operations (login);
 
 CREATE TABLE IF NOT EXISTS transfer.transfer_operations (
     id BIGSERIAL PRIMARY KEY,
@@ -42,3 +44,7 @@ CREATE TABLE IF NOT EXISTS transfer.transfer_operations (
     amount NUMERIC(19, 2) NOT NULL,
     created_at TIMESTAMP NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_transfer_operations_from_login
+    ON transfer.transfer_operations (from_login);
+CREATE INDEX IF NOT EXISTS idx_transfer_operations_to_login
+    ON transfer.transfer_operations (to_login);

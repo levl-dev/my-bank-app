@@ -16,9 +16,9 @@ public class SecurityConfig {
 		http
 				.csrf(ServerHttpSecurity.CsrfSpec::disable)
 				.authorizeExchange(exchanges -> exchanges
-						.pathMatchers("/actuator/**", "/ping").permitAll()
+						.pathMatchers("/actuator/**", "/ping", "/error").permitAll()
 						.pathMatchers("/api/**").authenticated()
-						.anyExchange().permitAll()
+						.anyExchange().denyAll()
 				)
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 		return http.build();

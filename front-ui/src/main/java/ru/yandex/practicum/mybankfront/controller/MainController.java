@@ -44,14 +44,13 @@ public class MainController {
 	@PostMapping("/cash")
 	public String editCash(
 			Model model,
-			@RequestParam("value") int value,
+			@RequestParam("value") BigDecimal value,
 			@RequestParam("action") CashAction action
 	) {
-		BigDecimal amount = BigDecimal.valueOf(value);
-		if (action == CashAction.PUT) {
-			mainPageService.deposit(model, amount);
+		if (action == CashAction.DEPOSIT) {
+			mainPageService.deposit(model, value);
 		} else {
-			mainPageService.withdraw(model, amount);
+			mainPageService.withdraw(model, value);
 		}
 		return "main";
 	}
@@ -59,10 +58,10 @@ public class MainController {
 	@PostMapping("/transfer")
 	public String transfer(
 			Model model,
-			@RequestParam("value") int value,
+			@RequestParam("value") BigDecimal value,
 			@RequestParam("login") String login
 	) {
-		mainPageService.transfer(model, login, BigDecimal.valueOf(value));
+		mainPageService.transfer(model, login, value);
 		return "main";
 	}
 
