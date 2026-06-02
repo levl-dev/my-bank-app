@@ -6,8 +6,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.yandex.practicum.mybank.transfer.client.AccountsClient;
-import ru.yandex.practicum.mybank.transfer.client.NotificationsClient;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
@@ -31,10 +29,7 @@ class TransferServiceTest {
 	private static final BigDecimal AMOUNT_50 = new BigDecimal("50.00");
 
 	@Mock
-	private AccountsClient accountsClient;
-
-	@Mock
-	private NotificationsClient notificationsClient;
+	private TransferRemoteService transferRemoteService;
 
 	@Mock
 	private TransferOperationRepository transferOperationRepository;
@@ -46,17 +41,17 @@ class TransferServiceTest {
 	void transferShouldCallAccountsClientTransfer() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 		AccountResponse accountResponse = accountResponse(AMOUNT_50);
-		when(accountsClient.transfer(request)).thenReturn(accountResponse);
+		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse);
 
 		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 
-		verify(accountsClient).transfer(request);
+		verify(transferRemoteService).transferInAccounts(request);
 	}
 
 	@Test
 	void transferShouldSaveTransferOperation() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
-		when(accountsClient.transfer(request)).thenReturn(accountResponse(AMOUNT_50));
+		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse(AMOUNT_50));
 
 		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 
@@ -72,13 +67,13 @@ class TransferServiceTest {
 	@Test
 	void transferShouldSendNotificationsToSenderAndRecipient() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
-		when(accountsClient.transfer(request)).thenReturn(accountResponse(AMOUNT_50));
+		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse(AMOUNT_50));
 
 		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 
 		ArgumentCaptor<CreateNotificationRequest> notificationCaptor =
 				ArgumentCaptor.forClass(CreateNotificationRequest.class);
-		verify(notificationsClient, org.mockito.Mockito.times(2)).createNotification(notificationCaptor.capture());
+		verify(transferRemoteService, org.mockito.Mockito.times(2)).sendNotification(notificationCaptor.capture());
 		List<CreateNotificationRequest> notifications = notificationCaptor.getAllValues();
 		assertEquals(new CreateNotificationRequest(
 				FROM_LOGIN,

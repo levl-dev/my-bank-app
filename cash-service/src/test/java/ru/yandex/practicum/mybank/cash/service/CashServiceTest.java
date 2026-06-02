@@ -6,8 +6,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.yandex.practicum.mybank.cash.client.AccountsClient;
-import ru.yandex.practicum.mybank.cash.client.NotificationsClient;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
 import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
@@ -31,10 +29,7 @@ class CashServiceTest {
 	private static final BigDecimal AMOUNT_50 = new BigDecimal("50.00");
 
 	@Mock
-	private AccountsClient accountsClient;
-
-	@Mock
-	private NotificationsClient notificationsClient;
+	private CashRemoteService cashRemoteService;
 
 	@Mock
 	private CashOperationRepository cashOperationRepository;
@@ -45,17 +40,17 @@ class CashServiceTest {
 	@Test
 	void depositShouldCallAccountsClientDeposit() {
 		AccountResponse accountResponse = accountResponse(AMOUNT_100);
-		when(accountsClient.deposit(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
+		when(cashRemoteService.depositInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
 				.thenReturn(accountResponse);
 
 		cashService.deposit(LOGIN, AMOUNT_100);
 
-		verify(accountsClient).deposit(LOGIN, new MoneyOperationRequest(AMOUNT_100));
+		verify(cashRemoteService).depositInAccounts(LOGIN, new MoneyOperationRequest(AMOUNT_100));
 	}
 
 	@Test
 	void depositShouldSaveCashOperation() {
-		when(accountsClient.deposit(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
+		when(cashRemoteService.depositInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
 				.thenReturn(accountResponse(AMOUNT_100));
 
 		cashService.deposit(LOGIN, AMOUNT_100);
@@ -71,12 +66,12 @@ class CashServiceTest {
 
 	@Test
 	void depositShouldSendNotification() {
-		when(accountsClient.deposit(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
+		when(cashRemoteService.depositInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_100))))
 				.thenReturn(accountResponse(AMOUNT_100));
 
 		cashService.deposit(LOGIN, AMOUNT_100);
 
-		verify(notificationsClient).createNotification(new CreateNotificationRequest(
+		verify(cashRemoteService).sendNotification(new CreateNotificationRequest(
 				LOGIN,
 				"CASH_DEPOSIT",
 				"Deposit completed: " + AMOUNT_100
@@ -86,17 +81,17 @@ class CashServiceTest {
 	@Test
 	void withdrawShouldCallAccountsClientWithdraw() {
 		AccountResponse accountResponse = accountResponse(AMOUNT_50);
-		when(accountsClient.withdraw(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
+		when(cashRemoteService.withdrawInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
 				.thenReturn(accountResponse);
 
 		cashService.withdraw(LOGIN, AMOUNT_50);
 
-		verify(accountsClient).withdraw(LOGIN, new MoneyOperationRequest(AMOUNT_50));
+		verify(cashRemoteService).withdrawInAccounts(LOGIN, new MoneyOperationRequest(AMOUNT_50));
 	}
 
 	@Test
 	void withdrawShouldSaveCashOperation() {
-		when(accountsClient.withdraw(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
+		when(cashRemoteService.withdrawInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
 				.thenReturn(accountResponse(AMOUNT_50));
 
 		cashService.withdraw(LOGIN, AMOUNT_50);
@@ -112,12 +107,12 @@ class CashServiceTest {
 
 	@Test
 	void withdrawShouldSendNotification() {
-		when(accountsClient.withdraw(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
+		when(cashRemoteService.withdrawInAccounts(eq(LOGIN), eq(new MoneyOperationRequest(AMOUNT_50))))
 				.thenReturn(accountResponse(AMOUNT_50));
 
 		cashService.withdraw(LOGIN, AMOUNT_50);
 
-		verify(notificationsClient).createNotification(new CreateNotificationRequest(
+		verify(cashRemoteService).sendNotification(new CreateNotificationRequest(
 				LOGIN,
 				"CASH_WITHDRAW",
 				"Withdraw completed: " + AMOUNT_50

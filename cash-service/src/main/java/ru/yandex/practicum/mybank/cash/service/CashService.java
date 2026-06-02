@@ -1,8 +1,6 @@
 package ru.yandex.practicum.mybank.cash.service;
 
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mybank.cash.client.AccountsClient;
-import ru.yandex.practicum.mybank.cash.client.NotificationsClient;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
 import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
@@ -20,25 +18,19 @@ public class CashService {
 	private static final String NOTIFICATION_DEPOSIT = "CASH_DEPOSIT";
 	private static final String NOTIFICATION_WITHDRAW = "CASH_WITHDRAW";
 
-	private final AccountsClient accountsClient;
-	private final NotificationsClient notificationsClient;
+	private final CashRemoteService cashRemoteService;
 	private final CashOperationRepository cashOperationRepository;
 
-	public CashService(
-			AccountsClient accountsClient,
-			NotificationsClient notificationsClient,
-			CashOperationRepository cashOperationRepository
-	) {
-		this.accountsClient = accountsClient;
-		this.notificationsClient = notificationsClient;
+	public CashService(CashRemoteService cashRemoteService, CashOperationRepository cashOperationRepository) {
+		this.cashRemoteService = cashRemoteService;
 		this.cashOperationRepository = cashOperationRepository;
 	}
 
 	public AccountResponse deposit(String login, BigDecimal amount) {
 		MoneyOperationRequest request = new MoneyOperationRequest(amount);
-		AccountResponse account = accountsClient.deposit(login, request);
+		AccountResponse account = cashRemoteService.depositInAccounts(login, request);
 		saveOperation(login, TYPE_DEPOSIT, amount);
-		notificationsClient.createNotification(new CreateNotificationRequest(
+		cashRemoteService.sendNotification(new CreateNotificationRequest(
 				login,
 				NOTIFICATION_DEPOSIT,
 				"Deposit completed: " + amount
@@ -48,9 +40,9 @@ public class CashService {
 
 	public AccountResponse withdraw(String login, BigDecimal amount) {
 		MoneyOperationRequest request = new MoneyOperationRequest(amount);
-		AccountResponse account = accountsClient.withdraw(login, request);
+		AccountResponse account = cashRemoteService.withdrawInAccounts(login, request);
 		saveOperation(login, TYPE_WITHDRAW, amount);
-		notificationsClient.createNotification(new CreateNotificationRequest(
+		cashRemoteService.sendNotification(new CreateNotificationRequest(
 				login,
 				NOTIFICATION_WITHDRAW,
 				"Withdraw completed: " + amount

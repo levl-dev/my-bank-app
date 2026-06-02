@@ -1,8 +1,6 @@
 package ru.yandex.practicum.mybank.transfer.service;
 
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mybank.transfer.client.AccountsClient;
-import ru.yandex.practicum.mybank.transfer.client.NotificationsClient;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
@@ -18,29 +16,28 @@ public class TransferService {
 	private static final String NOTIFICATION_TRANSFER_SENT = "TRANSFER_SENT";
 	private static final String NOTIFICATION_TRANSFER_RECEIVED = "TRANSFER_RECEIVED";
 
-	private final AccountsClient accountsClient;
-	private final NotificationsClient notificationsClient;
+	private final TransferRemoteService transferRemoteService;
 	private final TransferOperationRepository transferOperationRepository;
 
 	public TransferService(
-			AccountsClient accountsClient,
-			NotificationsClient notificationsClient,
+			TransferRemoteService transferRemoteService,
 			TransferOperationRepository transferOperationRepository
 	) {
-		this.accountsClient = accountsClient;
-		this.notificationsClient = notificationsClient;
+		this.transferRemoteService = transferRemoteService;
 		this.transferOperationRepository = transferOperationRepository;
 	}
 
 	public AccountResponse transfer(String fromLogin, String toLogin, BigDecimal amount) {
-		AccountResponse account = accountsClient.transfer(new AccountsTransferRequest(fromLogin, toLogin, amount));
+		AccountResponse account = transferRemoteService.transferInAccounts(
+				new AccountsTransferRequest(fromLogin, toLogin, amount)
+		);
 		transferOperationRepository.save(new TransferOperation(fromLogin, toLogin, amount, LocalDateTime.now()));
-		notificationsClient.createNotification(new CreateNotificationRequest(
+		transferRemoteService.sendNotification(new CreateNotificationRequest(
 				fromLogin,
 				NOTIFICATION_TRANSFER_SENT,
 				"Transfer sent to " + toLogin + ": " + amount
 		));
-		notificationsClient.createNotification(new CreateNotificationRequest(
+		transferRemoteService.sendNotification(new CreateNotificationRequest(
 				toLogin,
 				NOTIFICATION_TRANSFER_RECEIVED,
 				"Transfer received from " + fromLogin + ": " + amount
