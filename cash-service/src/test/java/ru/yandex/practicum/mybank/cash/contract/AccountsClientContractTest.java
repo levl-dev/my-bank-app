@@ -11,6 +11,7 @@ import ru.yandex.practicum.mybank.cash.client.AccountsClient;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
 import ru.yandex.practicum.mybank.cash.repository.CashOperationRepository;
+import ru.yandex.practicum.mybank.cash.repository.OutboxEventRepository;
 
 import java.math.BigDecimal;
 
@@ -21,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 		properties = {
 				"spring.config.location=classpath:/application-contract-test.yml",
 				"spring.cloud.config.enabled=false",
-				"eureka.client.enabled=false"
+				"eureka.client.enabled=false",
+				"spring.task.scheduling.enabled=false"
 		}
 )
 @ActiveProfiles("contract-test")
@@ -33,6 +35,9 @@ class AccountsClientContractTest {
 
 	@MockBean
 	private CashOperationRepository cashOperationRepository;
+
+	@MockBean
+	private OutboxEventRepository outboxEventRepository;
 
 	@Autowired
 	private AccountsClient accountsClient;

@@ -40,8 +40,12 @@ public class TransferRemoteService {
 	}
 
 	public void sendNotificationFallback(CreateNotificationRequest request, Throwable throwable) {
-		log.warn("Notification delivery skipped for recipient={}, type={}: {}",
+		log.warn("Notification delivery failed for recipient={}, type={}: {}",
 				request.recipientLogin(), request.type(), throwable.getMessage());
+		if (throwable instanceof RuntimeException runtimeException) {
+			throw runtimeException;
+		}
+		throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Notification delivery failed", throwable);
 	}
 
 }

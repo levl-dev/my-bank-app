@@ -32,19 +32,49 @@ CREATE TABLE IF NOT EXISTS cash.cash_operations (
     login VARCHAR(100) NOT NULL,
     type VARCHAR(50) NOT NULL,
     amount NUMERIC(19, 2) NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    status VARCHAR(50) NOT NULL DEFAULT 'COMPLETED',
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_cash_operations_login
     ON cash.cash_operations (login);
+
+CREATE TABLE IF NOT EXISTS cash.outbox_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_type VARCHAR(100) NOT NULL,
+    payload TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_cash_outbox_events_status_attempts
+    ON cash.outbox_events (status, attempts);
 
 CREATE TABLE IF NOT EXISTS transfer.transfer_operations (
     id BIGSERIAL PRIMARY KEY,
     from_login VARCHAR(100) NOT NULL,
     to_login VARCHAR(100) NOT NULL,
     amount NUMERIC(19, 2) NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    status VARCHAR(50) NOT NULL DEFAULT 'COMPLETED',
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_transfer_operations_from_login
     ON transfer.transfer_operations (from_login);
 CREATE INDEX IF NOT EXISTS idx_transfer_operations_to_login
     ON transfer.transfer_operations (to_login);
+
+CREATE TABLE IF NOT EXISTS transfer.outbox_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_type VARCHAR(100) NOT NULL,
+    payload TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_transfer_outbox_events_status_attempts
+    ON transfer.outbox_events (status, attempts);

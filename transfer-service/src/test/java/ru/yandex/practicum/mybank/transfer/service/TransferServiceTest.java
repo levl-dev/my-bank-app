@@ -2,22 +2,25 @@ package ru.yandex.practicum.mybank.transfer.service;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.transfer.entity.OperationStatus;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
-import ru.yandex.practicum.mybank.transfer.repository.TransferOperationRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
+import java.time.LocalDateTime;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,59 +35,73 @@ class TransferServiceTest {
 	private TransferRemoteService transferRemoteService;
 
 	@Mock
-	private TransferOperationRepository transferOperationRepository;
+	private TransferOperationStateService transferOperationStateService;
 
 	@InjectMocks
 	private TransferService transferService;
 
 	@Test
-	void transferShouldCallAccountsClientTransfer() {
+	void transferShouldCreatePendingOperationAndCallAccountsService() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
-		AccountResponse accountResponse = accountResponse(AMOUNT_50);
-		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse);
+		TransferOperation pendingOperation = pendingOperation();
+		when(transferOperationStateService.createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50))
+				.thenReturn(pendingOperation);
+		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse(AMOUNT_50));
 
 		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 
+		verify(transferOperationStateService).createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 		verify(transferRemoteService).transferInAccounts(request);
+		verify(transferOperationStateService).completeOperationAndSaveOutbox(
+				pendingOperation,
+				new CreateNotificationRequest(
+						FROM_LOGIN,
+						"TRANSFER_SENT",
+						"Transfer sent to " + TO_LOGIN + ": " + AMOUNT_50
+				),
+				new CreateNotificationRequest(
+						TO_LOGIN,
+						"TRANSFER_RECEIVED",
+						"Transfer received from " + FROM_LOGIN + ": " + AMOUNT_50
+				)
+		);
 	}
 
 	@Test
-	void transferShouldSaveTransferOperation() {
+	void transferShouldFailOperationWhenRemoteCallFails() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
-		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse(AMOUNT_50));
+		TransferOperation pendingOperation = pendingOperation();
+		when(transferOperationStateService.createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50))
+				.thenReturn(pendingOperation);
+		when(transferRemoteService.transferInAccounts(request))
+				.thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "accounts unavailable"));
 
-		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
+		assertThrows(ResponseStatusException.class, () -> transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50));
 
-		ArgumentCaptor<TransferOperation> operationCaptor = ArgumentCaptor.forClass(TransferOperation.class);
-		verify(transferOperationRepository).save(operationCaptor.capture());
-		TransferOperation operation = operationCaptor.getValue();
-		assertEquals(FROM_LOGIN, operation.getFromLogin());
-		assertEquals(TO_LOGIN, operation.getToLogin());
-		assertEquals(AMOUNT_50, operation.getAmount());
-		assertNotNull(operation.getCreatedAt());
+		verify(transferOperationStateService).createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
+		verify(transferOperationStateService).failOperation(pendingOperation);
+		verify(transferOperationStateService, never()).completeOperationAndSaveOutbox(any(), any(), any());
 	}
 
 	@Test
-	void transferShouldSendNotificationsToSenderAndRecipient() {
+	void transferShouldNotFailOperationWhenCompleteFails() {
 		AccountsTransferRequest request = new AccountsTransferRequest(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
+		TransferOperation pendingOperation = pendingOperation();
+		when(transferOperationStateService.createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50))
+				.thenReturn(pendingOperation);
 		when(transferRemoteService.transferInAccounts(request)).thenReturn(accountResponse(AMOUNT_50));
+		doThrow(new RuntimeException("outbox save failed"))
+				.when(transferOperationStateService)
+				.completeOperationAndSaveOutbox(any(), any(), any());
 
-		transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
+		assertThrows(RuntimeException.class, () -> transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50));
 
-		ArgumentCaptor<CreateNotificationRequest> notificationCaptor =
-				ArgumentCaptor.forClass(CreateNotificationRequest.class);
-		verify(transferRemoteService, org.mockito.Mockito.times(2)).sendNotification(notificationCaptor.capture());
-		List<CreateNotificationRequest> notifications = notificationCaptor.getAllValues();
-		assertEquals(new CreateNotificationRequest(
-				FROM_LOGIN,
-				"TRANSFER_SENT",
-				"Transfer sent to " + TO_LOGIN + ": " + AMOUNT_50
-		), notifications.get(0));
-		assertEquals(new CreateNotificationRequest(
-				TO_LOGIN,
-				"TRANSFER_RECEIVED",
-				"Transfer received from " + FROM_LOGIN + ": " + AMOUNT_50
-		), notifications.get(1));
+		verify(transferOperationStateService, never()).failOperation(any());
+	}
+
+	private TransferOperation pendingOperation() {
+		LocalDateTime now = LocalDateTime.now();
+		return new TransferOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50, OperationStatus.PENDING, now, now);
 	}
 
 	private AccountResponse accountResponse(BigDecimal balance) {
