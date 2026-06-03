@@ -36,11 +36,21 @@ public abstract class BaseAccountsContractTest {
 	void setUpContractTest() {
 		RestAssuredMockMvc.mockMvc(mockMvc);
 
-		Account account = new Account("user1", "User One", LocalDate.of(1990, 1, 1), new BigDecimal("200.00"));
+		Account depositAccount = account("user1", "User One", "200.00");
+		Account withdrawAccount = account("user1", "User One", "150.00");
+		Account transferAccount = account("user1", "User One", "50.00");
+
+		when(accountService.deposit(eq("user1"), eq(new BigDecimal("100.00")))).thenReturn(depositAccount);
+		when(accountService.withdraw(eq("user1"), eq(new BigDecimal("50.00")))).thenReturn(withdrawAccount);
+		when(accountService.transfer(eq("user1"), eq("user2"), eq(new BigDecimal("50.00"))))
+				.thenReturn(transferAccount);
+	}
+
+	private static Account account(String login, String fullName, String balance) {
+		Account account = new Account(login, fullName, LocalDate.of(1990, 1, 1), new BigDecimal(balance));
 		account.setId(1L);
 		account.setVersion(0L);
-
-		when(accountService.deposit(eq("user1"), eq(new BigDecimal("100.00")))).thenReturn(account);
+		return account;
 	}
 
 }

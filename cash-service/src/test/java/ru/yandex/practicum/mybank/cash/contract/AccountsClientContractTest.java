@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 )
 @ActiveProfiles("contract-test")
 @AutoConfigureStubRunner(
-		stubsMode = StubRunnerProperties.StubsMode.LOCAL,
+		stubsMode = StubRunnerProperties.StubsMode.CLASSPATH,
 		ids = "ru.yandex.practicum.mybank:accounts-service:+:stubs:8091"
 )
 class AccountsClientContractTest {
@@ -52,6 +52,18 @@ class AccountsClientContractTest {
 		assertEquals("user1", response.login());
 		assertEquals("User One", response.fullName());
 		assertEquals(new BigDecimal("200.00"), response.balance());
+	}
+
+	@Test
+	void withdrawShouldMatchContract() {
+		AccountResponse response = accountsClient.withdraw(
+				"user1",
+				new MoneyOperationRequest(new BigDecimal("50.00"))
+		);
+
+		assertEquals("user1", response.login());
+		assertEquals("User One", response.fullName());
+		assertEquals(new BigDecimal("150.00"), response.balance());
 	}
 
 }
