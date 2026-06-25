@@ -1,0 +1,15 @@
+My Bank has been installed (release: {{ .Release.Name }}, namespace: {{ .Release.Namespace }}).
+
+Pods:
+  kubectl get pods -n {{ .Release.Namespace }}
+
+Services:
+  kubectl get svc -n {{ .Release.Namespace }}
+
+Front UI:  http://localhost:{{ index .Values "front-ui" "service" "nodePort" }}
+Keycloak:  http://localhost:{{ .Values.keycloak.nodePort }}
+
+Test users: ivan / password, petr / password, anna / password
+
+Uninstall:
+  helm uninstall {{ .Release.Name }} -n {{ .Release.Namespace }}

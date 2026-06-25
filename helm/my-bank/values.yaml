@@ -1,0 +1,79 @@
+postgres:
+  replicaCount: 1
+  image:
+    repository: postgres
+    tag: "18"
+    pullPolicy: IfNotPresent
+  storage:
+    size: 1Gi
+  credentials:
+    user: admin
+    password: "123456"
+    database: my_bank
+
+keycloak:
+  replicaCount: 1
+  image:
+    repository: quay.io/keycloak/keycloak
+    tag: "26.0"
+    pullPolicy: IfNotPresent
+  nodePort: 30089
+  admin:
+    username: admin
+    password: admin
+
+accounts-service:
+  replicaCount: 1
+  image:
+    repository: my-bank/accounts-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8081
+
+cash-service:
+  replicaCount: 1
+  image:
+    repository: my-bank/cash-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8082
+
+transfer-service:
+  replicaCount: 1
+  image:
+    repository: my-bank/transfer-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8083
+
+notifications-service:
+  replicaCount: 1
+  image:
+    repository: my-bank/notifications-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8084
+
+gateway-service:
+  replicaCount: 1
+  image:
+    repository: my-bank/gateway-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8085
+
+front-ui:
+  replicaCount: 1
+  image:
+    repository: my-bank/front-ui
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8080
+    nodePort: 30080
+  keycloakNodePort: 30089

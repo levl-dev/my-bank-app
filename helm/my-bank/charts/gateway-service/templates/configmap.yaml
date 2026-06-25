@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service-config
+  labels:
+    app: gateway-service
+    release: {{ .Release.Name }}
+data:
+  SPRING_CLOUD_CONFIG_ENABLED: "false"
+  SPRING_CONFIG_IMPORT: "optional:configserver:"
+  EUREKA_CLIENT_ENABLED: "false"
+  EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+  EUREKA_CLIENT_FETCH_REGISTRY: "false"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
+  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_ACCOUNTS_SERVICE_0_URI: "http://accounts-service:8081"
+  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_CASH_SERVICE_0_URI: "http://cash-service:8082"
+  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_TRANSFER_SERVICE_0_URI: "http://transfer-service:8083"
+  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_NOTIFICATIONS_SERVICE_0_URI: "http://notifications-service:8084"

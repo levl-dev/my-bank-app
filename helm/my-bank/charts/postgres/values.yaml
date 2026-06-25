@@ -1,0 +1,14 @@
+replicaCount: 1
+
+image:
+  repository: postgres
+  tag: "18"
+  pullPolicy: IfNotPresent
+
+storage:
+  size: 1Gi
+
+credentials:
+  user: admin
+  password: "123456"
+  database: my_bank
