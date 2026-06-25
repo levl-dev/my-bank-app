@@ -1,0 +1,105 @@
+package ru.yandex.practicum.mybank.accounts.service;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import ru.yandex.practicum.mybank.accounts.dto.OtherAccountResponse;
+import ru.yandex.practicum.mybank.accounts.entity.Account;
+import ru.yandex.practicum.mybank.accounts.repository.AccountRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.List;
+
+@Service
+public class AccountService {
+
+	private final AccountRepository accountRepository;
+
+	public AccountService(AccountRepository accountRepository) {
+		this.accountRepository = accountRepository;
+	}
+
+	public Account getCurrentAccount(String login) {
+		return accountRepository.findByLogin(login)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+	}
+
+	public Account updateCurrentAccount(String login, String fullName, LocalDate birthDate) {
+		validateAccountData(fullName, birthDate);
+		Account account = getCurrentAccount(login);
+		account.setFullName(fullName);
+		account.setBirthDate(birthDate);
+		return accountRepository.save(account);
+	}
+
+	public List<OtherAccountResponse> getOtherAccounts(String login) {
+		return accountRepository.findByLoginNot(login).stream()
+				.map(OtherAccountResponse::from)
+				.toList();
+	}
+
+	public Account deposit(String login, BigDecimal amount) {
+		validateAmount(amount);
+		Account account = getCurrentAccount(login);
+		account.setBalance(account.getBalance().add(amount));
+		return accountRepository.save(account);
+	}
+
+	public Account withdraw(String login, BigDecimal amount) {
+		validateAmount(amount);
+		Account account = getCurrentAccount(login);
+		if (account.getBalance().compareTo(amount) < 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient balance");
+		}
+		account.setBalance(account.getBalance().subtract(amount));
+		return accountRepository.save(account);
+	}
+
+	@Transactional
+	public Account transfer(String fromLogin, String toLogin, BigDecimal amount) {
+		validateAmount(amount);
+		if (fromLogin == null || fromLogin.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromLogin must not be blank");
+		}
+		if (toLogin == null || toLogin.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "toLogin must not be blank");
+		}
+		if (fromLogin.equals(toLogin)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromLogin and toLogin must be different");
+		}
+
+		Account fromAccount = getCurrentAccount(fromLogin);
+		Account toAccount = getCurrentAccount(toLogin);
+
+		if (fromAccount.getBalance().compareTo(amount) < 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient balance");
+		}
+
+		fromAccount.setBalance(fromAccount.getBalance().subtract(amount));
+		toAccount.setBalance(toAccount.getBalance().add(amount));
+		accountRepository.save(toAccount);
+		return accountRepository.save(fromAccount);
+	}
+
+	private void validateAmount(BigDecimal amount) {
+		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "amount must be greater than 0");
+		}
+	}
+
+	private void validateAccountData(String fullName, LocalDate birthDate) {
+		if (fullName == null || fullName.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fullName must not be blank");
+		}
+		if (birthDate == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "birthDate must not be null");
+		}
+		if (Period.between(birthDate, LocalDate.now()).getYears() < 18) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Age must be 18 or older");
+		}
+	}
+
+}

@@ -1,0 +1,22 @@
+spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            authorization-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/auth
+            token-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/token
+            user-info-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/userinfo
+            jwk-set-uri: http://localhost:8089/realms/my-bank/protocol/openid-connect/certs
+            user-name-attribute: preferred_username
+        registration:
+          keycloak:
+            client-id: front-ui
+            client-secret: front-ui-secret
+            authorization-grant-type: authorization_code
+            scope: openid,profile,email
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+
+app:
+  gateway:
+    base-url: http://localhost:8085

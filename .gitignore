@@ -1,0 +1,35 @@
+### Maven / Java build output ###
+target/
+**/target/
+
+### Java ###
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+### IntelliJ IDEA ###
+.idea/
+*.iml
+*.iws
+out/
+
+### Eclipse / STS ###
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+### VS Code ###
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+desktop.ini
+
+### Env / local config ###
+.env
+.env.*
+!.env.example
