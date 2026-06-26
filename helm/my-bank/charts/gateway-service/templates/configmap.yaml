@@ -12,7 +12,38 @@ data:
   EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
   EUREKA_CLIENT_FETCH_REGISTRY: "false"
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
-  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_ACCOUNTS_SERVICE_0_URI: "http://accounts-service:8081"
-  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_CASH_SERVICE_0_URI: "http://cash-service:8082"
-  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_TRANSFER_SERVICE_0_URI: "http://transfer-service:8083"
-  SPRING_CLOUD_DISCOVERY_CLIENT_SIMPLE_INSTANCES_NOTIFICATIONS_SERVICE_0_URI: "http://notifications-service:8084"
+  SPRING_APPLICATION_JSON: >-
+    {
+      "spring": {
+        "cloud": {
+          "gateway": {
+            "routes": [
+              {
+                "id": "accounts-service",
+                "uri": "http://accounts-service:8081",
+                "predicates": ["Path=/api/accounts/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "cash-service",
+                "uri": "http://cash-service:8082",
+                "predicates": ["Path=/api/cash/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "transfer-service",
+                "uri": "http://transfer-service:8083",
+                "predicates": ["Path=/api/transfer/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "notifications-service",
+                "uri": "http://notifications-service:8084",
+                "predicates": ["Path=/api/notifications/**"],
+                "filters": ["StripPrefix=2"]
+              }
+            ]
+          }
+        }
+      }
+    }

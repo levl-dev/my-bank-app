@@ -15,10 +15,29 @@ data:
   SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
   SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: "cash"
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
-  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/token"
-  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_CLIENT_ID: "cash-service"
-  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_CLIENT_SECRET: "cash-service-secret"
-  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_AUTHORIZATION_GRANT_TYPE: "client_credentials"
-  SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_PROVIDER: "keycloak"
+  SPRING_APPLICATION_JSON: >-
+    {
+      "spring": {
+        "security": {
+          "oauth2": {
+            "client": {
+              "provider": {
+                "keycloak": {
+                  "token-uri": "http://keycloak:8080/realms/my-bank/protocol/openid-connect/token"
+                }
+              },
+              "registration": {
+                "cash-service": {
+                  "provider": "keycloak",
+                  "client-id": "cash-service",
+                  "client-secret": "cash-service-secret",
+                  "authorization-grant-type": "client_credentials"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   APP_CLIENTS_ACCOUNTS_SERVICE_URL: "http://accounts-service:8081"
   APP_CLIENTS_NOTIFICATIONS_SERVICE_URL: "http://notifications-service:8084"
