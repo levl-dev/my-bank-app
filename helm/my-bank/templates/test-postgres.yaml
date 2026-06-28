@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test-postgres
+  annotations:
+    helm.sh/hook: test
+  labels:
+    app: helm-test-postgres
+    release: {{ .Release.Name }}
+spec:
+  restartPolicy: Never
+  containers:
+    - name: postgres
+      image: postgres:16-alpine
+      env:
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: postgres
+              key: POSTGRES_USER
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres
+              key: POSTGRES_PASSWORD
+      command:
+        - sh
+        - -c
+        - pg_isready -h postgres -p 5432 -U "$PGUSER"

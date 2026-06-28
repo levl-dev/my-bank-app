@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test-services
+  annotations:
+    helm.sh/hook: test
+  labels:
+    app: helm-test-services
+    release: {{ .Release.Name }}
+spec:
+  restartPolicy: Never
+  containers:
+    - name: curl
+      image: curlimages/curl:8.5.0
+      command:
+        - sh
+        - -c
+        - |
+          set -e
+          curl -sf --connect-timeout 10 http://accounts-service:8081/ping
+          curl -sf --connect-timeout 10 http://cash-service:8082/ping
+          curl -sf --connect-timeout 10 http://transfer-service:8083/ping
+          curl -sf --connect-timeout 10 http://notifications-service:8084/ping
+          curl -s --connect-timeout 10 -o /dev/null http://gateway-service:8085/
+          curl -s --connect-timeout 10 -o /dev/null http://front-ui:8080/
