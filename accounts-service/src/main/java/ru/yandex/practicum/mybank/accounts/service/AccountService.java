@@ -41,6 +41,7 @@ public class AccountService {
 				.toList();
 	}
 
+	@Transactional
 	public Account deposit(String login, BigDecimal amount) {
 		validateAmount(amount);
 		Account account = getCurrentAccount(login);
@@ -48,6 +49,7 @@ public class AccountService {
 		return accountRepository.save(account);
 	}
 
+	@Transactional
 	public Account withdraw(String login, BigDecimal amount) {
 		validateAmount(amount);
 		Account account = getCurrentAccount(login);

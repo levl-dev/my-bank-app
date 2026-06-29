@@ -12,6 +12,7 @@ import ru.yandex.practicum.mybankfront.gateway.dto.AccountResponse;
 import ru.yandex.practicum.mybankfront.gateway.dto.OtherAccountResponse;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -130,7 +131,7 @@ public class MainPageService {
 	) {
 		model.addAttribute("name", account.fullName());
 		model.addAttribute("birthdate", account.birthDate().format(DateTimeFormatter.ISO_DATE));
-		model.addAttribute("sum", account.balance().intValue());
+		model.addAttribute("sum", formatBalance(account.balance()));
 		model.addAttribute("accounts", mapAccounts(transferTargets));
 		model.addAttribute("info", info);
 		model.addAttribute("errors", errors);
@@ -139,7 +140,7 @@ public class MainPageService {
 	private void fillEmptyModel(Model model, List<String> errors, String info) {
 		model.addAttribute("name", "");
 		model.addAttribute("birthdate", "");
-		model.addAttribute("sum", 0);
+		model.addAttribute("sum", "0.00");
 		model.addAttribute("accounts", List.<AccountDto>of());
 		model.addAttribute("info", info);
 		model.addAttribute("errors", errors);
@@ -149,6 +150,10 @@ public class MainPageService {
 		return transferTargets.stream()
 				.map(account -> new AccountDto(account.login(), account.fullName()))
 				.toList();
+	}
+
+	private String formatBalance(BigDecimal balance) {
+		return balance.setScale(2, RoundingMode.HALF_UP).toPlainString();
 	}
 
 }

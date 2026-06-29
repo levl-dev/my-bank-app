@@ -53,7 +53,7 @@ class MainPageServiceTest {
 		mainPageService.loadAccountPage(model);
 
 		assertEquals("Ivan Ivanov", model.getAttribute("name"));
-		assertEquals(100, model.getAttribute("sum"));
+		assertEquals("100.00", model.getAttribute("sum"));
 		verify(accountsGatewayClient).getCurrentAccount();
 		verify(accountsGatewayClient).getTransferTargets();
 	}
