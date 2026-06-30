@@ -21,7 +21,7 @@ services:
       POSTGRES_PASSWORD: 123456
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./docker/postgres/init/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./helm/my-bank/charts/postgres/files/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
