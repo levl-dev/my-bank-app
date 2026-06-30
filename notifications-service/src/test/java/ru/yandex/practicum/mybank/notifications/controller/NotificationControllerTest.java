@@ -64,4 +64,25 @@ class NotificationControllerTest {
 				.andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void internalEndpointShouldReturnUnauthorizedWithoutToken() throws Exception {
+		mockMvc.perform(post("/internal/notifications")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{\"recipientLogin\":\"ivan\",\"type\":\"CASH_DEPOSIT\",\"message\":\"Deposit completed\"}
+								"""))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void internalEndpointShouldReturnForbiddenWithoutRequiredRole() throws Exception {
+		mockMvc.perform(post("/internal/notifications")
+						.header("Authorization", "Bearer " + ControllerTestJwtConfig.TOKEN_WITHOUT_REQUIRED_ROLE)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{\"recipientLogin\":\"ivan\",\"type\":\"CASH_DEPOSIT\",\"message\":\"Deposit completed\"}
+								"""))
+				.andExpect(status().isForbidden());
+	}
+
 }

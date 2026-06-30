@@ -13,14 +13,20 @@ import java.util.Map;
 public class ControllerTestJwtConfig {
 
 	public static final String TEST_TOKEN = "test-token";
+	public static final String TOKEN_WITHOUT_REQUIRED_ROLE = "token-without-required-role";
 
 	@Bean
 	@Primary
 	JwtDecoder controllerTestJwtDecoder() {
-		return token -> Jwt.withTokenValue(token)
-				.header("alg", "none")
-				.claim("realm_access", Map.of("roles", List.of("notifications.write")))
-				.build();
+		return token -> {
+			List<String> roles = TEST_TOKEN.equals(token)
+					? List.of("notifications.write")
+					: List.of("accounts.read");
+			return Jwt.withTokenValue(token)
+					.header("alg", "none")
+					.claim("realm_access", Map.of("roles", roles))
+					.build();
+		};
 	}
 
 }
