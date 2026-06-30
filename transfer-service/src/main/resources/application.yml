@@ -6,3 +6,12 @@ spring:
 
 server:
   port: 8083
+
+app:
+  outbox:
+    dispatch-delay: PT5S
+    batch-size: 20
+    max-attempts: 5
+    in-progress-timeout: PT5M
+  operation:
+    pending-timeout: PT15M
