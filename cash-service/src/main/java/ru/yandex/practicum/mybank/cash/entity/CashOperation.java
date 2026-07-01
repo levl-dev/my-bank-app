@@ -32,7 +32,7 @@ public class CashOperation {
 	@Column(nullable = false, length = 50)
 	private String type;
 
-	@Column(nullable = false)
+	@Column(nullable = false, precision = 19, scale = 2)
 	private BigDecimal amount;
 
 	@Enumerated(EnumType.STRING)

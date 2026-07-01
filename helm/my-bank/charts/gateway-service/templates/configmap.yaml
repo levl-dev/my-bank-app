@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service-config
+  labels:
+    app: gateway-service
+    release: {{ .Release.Name }}
+data:
+  SPRING_CLOUD_CONFIG_ENABLED: "false"
+  SPRING_CONFIG_IMPORT: "optional:configserver:"
+  EUREKA_CLIENT_ENABLED: "false"
+  EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+  EUREKA_CLIENT_FETCH_REGISTRY: "false"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
+  SPRING_APPLICATION_JSON: >-
+    {
+      "spring": {
+        "cloud": {
+          "gateway": {
+            "routes": [
+              {
+                "id": "accounts-service",
+                "uri": "http://accounts-service:8081",
+                "predicates": ["Path=/api/accounts/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "cash-service",
+                "uri": "http://cash-service:8082",
+                "predicates": ["Path=/api/cash/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "transfer-service",
+                "uri": "http://transfer-service:8083",
+                "predicates": ["Path=/api/transfer/**"],
+                "filters": ["StripPrefix=2"]
+              },
+              {
+                "id": "notifications-service",
+                "uri": "http://notifications-service:8084",
+                "predicates": ["Path=/api/notifications/**"],
+                "filters": ["StripPrefix=2"]
+              }
+            ]
+          }
+        }
+      }
+    }

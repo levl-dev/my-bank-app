@@ -8,38 +8,36 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.cash.entity.OutboxEvent;
-import ru.yandex.practicum.mybank.cash.entity.OutboxStatus;
-import ru.yandex.practicum.mybank.cash.repository.OutboxEventRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
 public class CashOutboxDispatcher {
 
 	private static final Logger log = LoggerFactory.getLogger(CashOutboxDispatcher.class);
-	private static final int MAX_ATTEMPTS = 5;
 
-	private final OutboxEventRepository outboxEventRepository;
+	private final OutboxProcessingService outboxProcessingService;
 	private final CashRemoteService cashRemoteService;
 	private final ObjectMapper objectMapper;
 
 	public CashOutboxDispatcher(
-			OutboxEventRepository outboxEventRepository,
+			OutboxProcessingService outboxProcessingService,
 			CashRemoteService cashRemoteService,
 			ObjectMapper objectMapper
 	) {
-		this.outboxEventRepository = outboxEventRepository;
+		this.outboxProcessingService = outboxProcessingService;
 		this.cashRemoteService = cashRemoteService;
 		this.objectMapper = objectMapper;
 	}
 
 	@Scheduled(fixedDelayString = "${app.outbox.dispatch-delay:PT5S}")
 	public void dispatch() {
-		List<OutboxEvent> events = outboxEventRepository.findTop20ByStatusInAndAttemptsLessThanOrderByCreatedAtAsc(
-				List.of(OutboxStatus.NEW, OutboxStatus.FAILED),
-				MAX_ATTEMPTS
-		);
+		int recovered = outboxProcessingService.recoverStuckInProgress();
+		if (recovered > 0) {
+			log.warn("Recovered {} stuck IN_PROGRESS outbox events to FAILED", recovered);
+		}
+
+		List<OutboxEvent> events = outboxProcessingService.claimBatch();
 		for (OutboxEvent event : events) {
 			dispatchEvent(event);
 		}
@@ -49,23 +47,15 @@ public class CashOutboxDispatcher {
 		try {
 			CreateNotificationRequest request = objectMapper.readValue(event.getPayload(), CreateNotificationRequest.class);
 			cashRemoteService.sendNotification(request);
-			event.setStatus(OutboxStatus.SENT);
-			event.setUpdatedAt(LocalDateTime.now());
+			outboxProcessingService.markSent(event.getId());
 		} catch (JsonProcessingException exception) {
 			log.error("Failed to deserialize outbox event id={}: {}", event.getId(), exception.getMessage());
-			markFailed(event);
+			outboxProcessingService.markFailed(event.getId());
 		} catch (Exception exception) {
 			log.error("Failed to dispatch outbox event id={}, eventType={}: {}",
 					event.getId(), event.getEventType(), exception.getMessage());
-			markFailed(event);
+			outboxProcessingService.markFailed(event.getId());
 		}
-		outboxEventRepository.save(event);
-	}
-
-	private void markFailed(OutboxEvent event) {
-		event.setAttempts(event.getAttempts() + 1);
-		event.setStatus(OutboxStatus.FAILED);
-		event.setUpdatedAt(LocalDateTime.now());
 	}
 
 }

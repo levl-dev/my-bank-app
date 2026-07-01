@@ -12,6 +12,8 @@ import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.transfer.repository.OutboxEventRepository;
 import ru.yandex.practicum.mybank.transfer.repository.TransferOperationRepository;
+import ru.yandex.practicum.mybank.transfer.service.OperationRecoveryService;
+import ru.yandex.practicum.mybank.transfer.service.OutboxProcessingService;
 
 import java.math.BigDecimal;
 
@@ -38,6 +40,12 @@ class AccountsClientContractTest {
 
 	@MockBean
 	private OutboxEventRepository outboxEventRepository;
+
+	@MockBean
+	private OutboxProcessingService outboxProcessingService;
+
+	@MockBean
+	private OperationRecoveryService operationRecoveryService;
 
 	@Autowired
 	private AccountsClient accountsClient;

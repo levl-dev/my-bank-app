@@ -4,19 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxEvent;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxStatus;
-import ru.yandex.practicum.mybank.transfer.repository.OutboxEventRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,12 +21,11 @@ import static org.mockito.Mockito.when;
 class TransferOutboxDispatcherTest {
 
 	private static final String USER1 = "user1";
-	private static final String USER2 = "user2";
 	private static final CreateNotificationRequest NOTIFICATION_REQUEST =
 			new CreateNotificationRequest(USER1, "TRANSFER_SENT", "Test message");
 
 	@Mock
-	private OutboxEventRepository outboxEventRepository;
+	private OutboxProcessingService outboxProcessingService;
 
 	@Mock
 	private TransferRemoteService transferRemoteService;
@@ -39,40 +34,31 @@ class TransferOutboxDispatcherTest {
 
 	@BeforeEach
 	void setUp() {
-		dispatcher = new TransferOutboxDispatcher(outboxEventRepository, transferRemoteService, new ObjectMapper());
+		dispatcher = new TransferOutboxDispatcher(outboxProcessingService, transferRemoteService, new ObjectMapper());
 	}
 
 	@Test
 	void dispatchShouldSendNotificationAndMarkEventAsSent() throws Exception {
-		OutboxEvent event = newEvent(OutboxStatus.NEW, 0);
-		when(outboxEventRepository.findTop20ByStatusInAndAttemptsLessThanOrderByCreatedAtAsc(
-				eq(List.of(OutboxStatus.NEW, OutboxStatus.FAILED)), eq(5)))
-				.thenReturn(List.of(event));
+		OutboxEvent event = newEvent(OutboxStatus.IN_PROGRESS, 0);
+		when(outboxProcessingService.claimBatch()).thenReturn(List.of(event));
 
 		dispatcher.dispatch();
 
+		verify(outboxProcessingService).recoverStuckInProgress();
 		verify(transferRemoteService).sendNotification(NOTIFICATION_REQUEST);
-		ArgumentCaptor<OutboxEvent> eventCaptor = ArgumentCaptor.forClass(OutboxEvent.class);
-		verify(outboxEventRepository).save(eventCaptor.capture());
-		assertEquals(OutboxStatus.SENT, eventCaptor.getValue().getStatus());
-		assertEquals(0, eventCaptor.getValue().getAttempts());
+		verify(outboxProcessingService).markSent(1L);
 	}
 
 	@Test
 	void dispatchShouldMarkEventAsFailedWhenNotificationFails() throws Exception {
-		OutboxEvent event = newEvent(OutboxStatus.NEW, 0);
-		when(outboxEventRepository.findTop20ByStatusInAndAttemptsLessThanOrderByCreatedAtAsc(
-				eq(List.of(OutboxStatus.NEW, OutboxStatus.FAILED)), eq(5)))
-				.thenReturn(List.of(event));
+		OutboxEvent event = newEvent(OutboxStatus.IN_PROGRESS, 0);
+		when(outboxProcessingService.claimBatch()).thenReturn(List.of(event));
 		doThrow(new RuntimeException("notifications unavailable"))
 				.when(transferRemoteService).sendNotification(NOTIFICATION_REQUEST);
 
 		dispatcher.dispatch();
 
-		ArgumentCaptor<OutboxEvent> eventCaptor = ArgumentCaptor.forClass(OutboxEvent.class);
-		verify(outboxEventRepository).save(eventCaptor.capture());
-		assertEquals(OutboxStatus.FAILED, eventCaptor.getValue().getStatus());
-		assertEquals(1, eventCaptor.getValue().getAttempts());
+		verify(outboxProcessingService).markFailed(1L);
 	}
 
 	private OutboxEvent newEvent(OutboxStatus status, int attempts) throws Exception {

@@ -1,0 +1,12 @@
+replicaCount: 1
+
+image:
+  repository: quay.io/keycloak/keycloak
+  tag: "26.0"
+  pullPolicy: IfNotPresent
+
+nodePort: 30089
+
+admin:
+  username: admin
+  password: admin

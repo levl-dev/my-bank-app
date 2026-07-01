@@ -4,6 +4,13 @@ spring:
   cloud:
     config:
       enabled: false
+    openfeign:
+      client:
+        config:
+          accounts-service:
+            url: http://localhost:8091
+          notifications-service:
+            url: http://localhost:8092
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
@@ -32,10 +39,3 @@ eureka:
     enabled: false
     register-with-eureka: false
     fetch-registry: false
-
-app:
-  clients:
-    accounts-service:
-      url: http://localhost:8091
-    notifications-service:
-      url: http://localhost:8092

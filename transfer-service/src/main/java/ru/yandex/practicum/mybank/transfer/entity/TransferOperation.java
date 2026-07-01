@@ -32,7 +32,7 @@ public class TransferOperation {
 	@Column(name = "to_login", nullable = false, length = 100)
 	private String toLogin;
 
-	@Column(nullable = false)
+	@Column(nullable = false, precision = 19, scale = 2)
 	private BigDecimal amount;
 
 	@Enumerated(EnumType.STRING)

@@ -1,0 +1,23 @@
+apiVersion: v2
+name: my-bank
+description: My Bank — Kubernetes deployment
+type: application
+version: 0.1.0
+appVersion: "0.0.1-SNAPSHOT"
+dependencies:
+  - name: postgres
+    version: 0.1.0
+  - name: keycloak
+    version: 0.1.0
+  - name: accounts-service
+    version: 0.1.0
+  - name: cash-service
+    version: 0.1.0
+  - name: transfer-service
+    version: 0.1.0
+  - name: notifications-service
+    version: 0.1.0
+  - name: gateway-service
+    version: 0.1.0
+  - name: front-ui
+    version: 0.1.0

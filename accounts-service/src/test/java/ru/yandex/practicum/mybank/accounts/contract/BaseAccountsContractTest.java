@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.accounts.entity.Account;
 import ru.yandex.practicum.mybank.accounts.service.AccountService;
 
@@ -16,6 +17,8 @@ import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @SpringBootTest(properties = {
 		"spring.config.location=classpath:/application-contract-test.yml",
@@ -44,6 +47,10 @@ public abstract class BaseAccountsContractTest {
 		when(accountService.withdraw(eq("user1"), eq(new BigDecimal("50.00")))).thenReturn(withdrawAccount);
 		when(accountService.transfer(eq("user1"), eq("user2"), eq(new BigDecimal("50.00"))))
 				.thenReturn(transferAccount);
+		when(accountService.withdraw(eq("user1"), eq(new BigDecimal("1000.00"))))
+				.thenThrow(new ResponseStatusException(BAD_REQUEST, "Insufficient balance"));
+		when(accountService.deposit(eq("missing"), eq(new BigDecimal("100.00"))))
+				.thenThrow(new ResponseStatusException(NOT_FOUND, "Account not found"));
 	}
 
 	private static Account account(String login, String fullName, String balance) {

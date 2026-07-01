@@ -3,6 +3,7 @@
 Multi-module Spring Boot application for a simple online bank (accounts, cash operations, transfers, notifications).
 
 Project modules:
+
 - config-server
 - discovery-server
 - gateway-service
@@ -31,6 +32,8 @@ Project modules:
 - Testcontainers
 - Maven
 - Docker Compose
+- Kubernetes
+- Helm
 
 ## Build
 
@@ -44,7 +47,9 @@ Executable jars will be generated in module target directories.
 
 - Java 21
 - Maven
-- Docker Desktop (for Docker run)
+- Docker Desktop
+- kubectl
+- Helm
 
 ## Run with Docker
 
@@ -68,6 +73,7 @@ docker compose down -v
 ```
 
 Services and ports:
+
 - config-server :8888
 - discovery-server (Eureka) :8761
 - gateway-service :8085
@@ -83,11 +89,93 @@ PostgreSQL schemas: accounts, cash, transfer, notifications.
 
 Keycloak realm: my-bank (imported from docker/keycloak/realm).
 
+## Run with Kubernetes and Helm
+
+Kubernetes deployment is located in `helm/my-bank`.
+
+Subcharts:
+
+- postgres
+- keycloak
+- accounts-service
+- cash-service
+- transfer-service
+- notifications-service
+- gateway-service
+- front-ui
+
+In Kubernetes, config-server and discovery-server are not started. Kubernetes Services/DNS are used instead of Eureka, ConfigMaps and Secrets are used instead of Spring Cloud Config.
+
+Build application and images:
+
+```bash
+mvn clean package
+
+docker build -t my-bank/accounts-service:latest ./accounts-service
+docker build -t my-bank/cash-service:latest ./cash-service
+docker build -t my-bank/transfer-service:latest ./transfer-service
+docker build -t my-bank/notifications-service:latest ./notifications-service
+docker build -t my-bank/gateway-service:latest ./gateway-service
+docker build -t my-bank/front-ui:latest ./front-ui
+```
+
+Check chart:
+
+```bash
+helm lint helm/my-bank
+helm template my-bank helm/my-bank
+```
+
+Install:
+
+```bash
+helm install my-bank helm/my-bank -n my-bank --create-namespace
+```
+
+Check:
+
+```bash
+kubectl get pods -n my-bank
+kubectl get svc -n my-bank
+```
+
+Access front-ui and Keycloak:
+
+```bash
+kubectl port-forward -n my-bank svc/front-ui 30080:8080
+kubectl port-forward -n my-bank svc/keycloak 30089:8080
+```
+
+URLs:
+
+- front-ui: http://localhost:30080
+- Keycloak: http://localhost:30089
+
+Run Helm tests:
+
+```bash
+helm test my-bank -n my-bank
+```
+
+Check accounts data:
+
+```bash
+kubectl exec -n my-bank -it postgres-0 -- psql -U admin -d my_bank -c "select id, login, full_name, birth_date, balance from accounts.accounts;"
+```
+
+Uninstall:
+
+```bash
+helm uninstall my-bank -n my-bank
+kubectl delete namespace my-bank
+```
+
 ## Run Locally from IDE
 
 PostgreSQL and Keycloak must be available.
 
 Start order:
+
 1. config-server
 2. discovery-server
 3. accounts-service
@@ -110,14 +198,17 @@ Keycloak admin console: http://localhost:8089/admin
 ## Credentials
 
 Application users (realm my-bank):
+
 - ivan / password
 - petr / password
 - anna / password
 
 Keycloak admin:
+
 - admin / admin
 
 PostgreSQL (Docker):
+
 - user: admin
 - password: 123456
 - database: my_bank
@@ -138,6 +229,14 @@ mvn -pl notifications-service test
 ```
 
 Test types:
+
 - unit tests (JUnit 5, Mockito)
 - Spring Cloud Contract: cash-service consumer vs accounts-service provider (deposit contract)
 - Testcontainers: accounts-service integration test with PostgreSQL
+- Helm tests: PostgreSQL, Keycloak and service availability in Kubernetes
+
+Run Helm tests after Kubernetes deployment:
+
+```bash
+helm test my-bank -n my-bank
+```

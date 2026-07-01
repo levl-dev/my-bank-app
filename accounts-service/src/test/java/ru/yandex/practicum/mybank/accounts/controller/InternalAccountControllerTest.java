@@ -87,6 +87,23 @@ class InternalAccountControllerTest {
 				.andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void internalEndpointShouldReturnUnauthorizedWithoutToken() throws Exception {
+		mockMvc.perform(post("/internal/accounts/user1/deposit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"amount\":100.00}"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void internalEndpointShouldReturnForbiddenWithoutRequiredRole() throws Exception {
+		mockMvc.perform(post("/internal/accounts/user1/deposit")
+						.header("Authorization", "Bearer " + ControllerTestJwtConfig.TOKEN_WITHOUT_REQUIRED_ROLE)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"amount\":100.00}"))
+				.andExpect(status().isForbidden());
+	}
+
 	private static Account account(String login, String balance) {
 		Account account = new Account(login, "User One", LocalDate.of(1990, 1, 1), new BigDecimal(balance));
 		account.setId(1L);

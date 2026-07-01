@@ -34,6 +34,14 @@ spring:
           default:
             connect-timeout: 2000
             read-timeout: 5000
+          accounts-service:
+            url: http://accounts-service:8081
+            connect-timeout: 2000
+            read-timeout: 5000
+          notifications-service:
+            url: http://notifications-service:8084
+            connect-timeout: 2000
+            read-timeout: 5000
 
 resilience4j:
   circuitbreaker:
@@ -50,3 +58,12 @@ resilience4j:
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 10s
+
+app:
+  outbox:
+    dispatch-delay: PT5S
+    batch-size: 20
+    max-attempts: 5
+    in-progress-timeout: PT5M
+  operation:
+    pending-timeout: PT15M
