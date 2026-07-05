@@ -1,0 +1,13 @@
+replicaCount: 1
+
+image:
+  repository: apache/kafka
+  tag: "3.9.1"
+  pullPolicy: IfNotPresent
+
+storage:
+  size: 1Gi
+
+topic:
+  name: bank.notifications
+  partitions: 1
