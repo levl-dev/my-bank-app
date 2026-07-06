@@ -15,6 +15,12 @@ data:
   SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
   SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: "transfer"
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  SPRING_KAFKA_PRODUCER_KEY_SERIALIZER: "org.apache.kafka.common.serialization.StringSerializer"
+  SPRING_KAFKA_PRODUCER_VALUE_SERIALIZER: "org.springframework.kafka.support.serializer.JsonSerializer"
+  SPRING_KAFKA_PRODUCER_ACKS: "all"
+  SPRING_KAFKA_PRODUCER_RETRIES: "10"
+  APP_KAFKA_NOTIFICATION_TOPIC: "bank.notifications"
   SPRING_APPLICATION_JSON: >-
     {
       "spring": {
@@ -52,11 +58,6 @@ data:
                   "url": "http://accounts-service:8081",
                   "connectTimeout": 2000,
                   "readTimeout": 5000
-                },
-                "notifications-service": {
-                  "url": "http://notifications-service:8084",
-                  "connectTimeout": 2000,
-                  "readTimeout": 5000
                 }
               }
             }
@@ -67,13 +68,6 @@ data:
         "circuitbreaker": {
           "instances": {
             "accounts-service": {
-              "slidingWindowType": "COUNT_BASED",
-              "slidingWindowSize": 10,
-              "minimumNumberOfCalls": 5,
-              "failureRateThreshold": 50,
-              "waitDurationInOpenState": "10s"
-            },
-            "notifications-service": {
               "slidingWindowType": "COUNT_BASED",
               "slidingWindowSize": 10,
               "minimumNumberOfCalls": 5,

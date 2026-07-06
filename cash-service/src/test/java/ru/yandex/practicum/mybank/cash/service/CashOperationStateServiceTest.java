@@ -6,7 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
 import ru.yandex.practicum.mybank.cash.entity.OperationStatus;
 import ru.yandex.practicum.mybank.cash.repository.CashOperationRepository;
@@ -60,7 +60,7 @@ class CashOperationStateServiceTest {
 			savedStatuses.add(saved.getStatus());
 			return saved;
 		});
-		CreateNotificationRequest notification = new CreateNotificationRequest(
+		NotificationMessage notification = new NotificationMessage(
 				LOGIN, "CASH_DEPOSIT", "Test message"
 		);
 

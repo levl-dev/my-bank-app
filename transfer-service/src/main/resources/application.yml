@@ -8,6 +8,8 @@ server:
   port: 8083
 
 app:
+  kafka:
+    notification-topic: bank.notifications
   outbox:
     dispatch-delay: PT5S
     batch-size: 20

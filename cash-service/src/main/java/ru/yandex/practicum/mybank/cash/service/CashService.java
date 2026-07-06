@@ -2,9 +2,9 @@ package ru.yandex.practicum.mybank.cash.service;
 
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
-import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
 
@@ -37,7 +37,7 @@ public class CashService {
 		cashOperationStateService.completeOperationAndSaveOutbox(
 				operation,
 				EVENT_DEPOSIT,
-				new CreateNotificationRequest(login, EVENT_DEPOSIT, "Deposit completed: " + amount)
+				new NotificationMessage(login, EVENT_DEPOSIT, "Deposit completed: " + amount)
 		);
 		return account;
 	}
@@ -55,7 +55,7 @@ public class CashService {
 		cashOperationStateService.completeOperationAndSaveOutbox(
 				operation,
 				EVENT_WITHDRAW,
-				new CreateNotificationRequest(login, EVENT_WITHDRAW, "Withdraw completed: " + amount)
+				new NotificationMessage(login, EVENT_WITHDRAW, "Withdraw completed: " + amount)
 		);
 		return account;
 	}

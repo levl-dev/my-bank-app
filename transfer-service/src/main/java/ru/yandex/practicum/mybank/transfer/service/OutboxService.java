@@ -3,10 +3,10 @@ package ru.yandex.practicum.mybank.transfer.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxEvent;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxStatus;
 import ru.yandex.practicum.mybank.transfer.repository.OutboxEventRepository;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.time.LocalDateTime;
 
@@ -21,7 +21,7 @@ public class OutboxService {
 		this.objectMapper = objectMapper;
 	}
 
-	public void saveNotificationEvent(String eventType, CreateNotificationRequest request) {
+	public void saveNotificationEvent(String eventType, NotificationMessage request) {
 		try {
 			String payload = objectMapper.writeValueAsString(request);
 			LocalDateTime now = LocalDateTime.now();

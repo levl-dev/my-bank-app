@@ -3,8 +3,8 @@ package ru.yandex.practicum.mybank.transfer.service;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
-import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
 
@@ -37,12 +37,12 @@ public class TransferService {
 		}
 		transferOperationStateService.completeOperationAndSaveOutbox(
 				operation,
-				new CreateNotificationRequest(
+				new NotificationMessage(
 						fromLogin,
 						EVENT_TRANSFER_SENT,
 						"Transfer sent to " + toLogin + ": " + amount
 				),
-				new CreateNotificationRequest(
+				new NotificationMessage(
 						toLogin,
 						EVENT_TRANSFER_RECEIVED,
 						"Transfer received from " + fromLogin + ": " + amount

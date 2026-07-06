@@ -2,7 +2,7 @@ package ru.yandex.practicum.mybank.cash.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
 import ru.yandex.practicum.mybank.cash.entity.OperationStatus;
 import ru.yandex.practicum.mybank.cash.repository.CashOperationRepository;
@@ -32,7 +32,7 @@ public class CashOperationStateService {
 	public void completeOperationAndSaveOutbox(
 			CashOperation operation,
 			String eventType,
-			CreateNotificationRequest notificationRequest
+			NotificationMessage notificationRequest
 	) {
 		operation.setStatus(OperationStatus.COMPLETED);
 		operation.setUpdatedAt(LocalDateTime.now());

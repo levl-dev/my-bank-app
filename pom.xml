@@ -18,6 +18,7 @@
 	<description>My Bank Application</description>
 
 	<modules>
+		<module>notification-api</module>
 		<module>front-ui</module>
 		<module>accounts-service</module>
 		<module>cash-service</module>

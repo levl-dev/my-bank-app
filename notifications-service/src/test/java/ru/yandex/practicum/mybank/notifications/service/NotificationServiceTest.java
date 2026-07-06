@@ -6,10 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import ru.yandex.practicum.mybank.notifications.dto.CreateNotificationRequest;
-import ru.yandex.practicum.mybank.notifications.dto.NotificationResponse;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.notifications.entity.Notification;
 import ru.yandex.practicum.mybank.notifications.repository.NotificationRepository;
 
@@ -34,27 +31,28 @@ class NotificationServiceTest {
 
 	@Test
 	void createShouldSaveNotification() {
-		CreateNotificationRequest request = new CreateNotificationRequest(LOGIN, TYPE, MESSAGE);
+		NotificationMessage message = new NotificationMessage(LOGIN, TYPE, MESSAGE);
 		when(notificationRepository.save(any(Notification.class))).thenAnswer(invocation -> {
 			Notification notification = invocation.getArgument(0);
 			notification.setId(1L);
 			return notification;
 		});
 
-		NotificationResponse response = notificationService.createNotification(request);
+		notificationService.createNotification(message);
 
-		verify(notificationRepository).save(any(Notification.class));
-		assertEquals(LOGIN, response.recipientLogin());
-		assertEquals(TYPE, response.type());
-		assertEquals(MESSAGE, response.message());
+		ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+		verify(notificationRepository).save(captor.capture());
+		assertEquals(LOGIN, captor.getValue().getRecipientLogin());
+		assertEquals(TYPE, captor.getValue().getType());
+		assertEquals(MESSAGE, captor.getValue().getMessage());
 	}
 
 	@Test
 	void createShouldSetCreatedAt() {
-		CreateNotificationRequest request = new CreateNotificationRequest(LOGIN, TYPE, MESSAGE);
+		NotificationMessage message = new NotificationMessage(LOGIN, TYPE, MESSAGE);
 		when(notificationRepository.save(any(Notification.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		notificationService.createNotification(request);
+		notificationService.createNotification(message);
 
 		ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
 		verify(notificationRepository).save(notificationCaptor.capture());
@@ -63,35 +61,23 @@ class NotificationServiceTest {
 
 	@Test
 	void createShouldFailWhenRecipientLoginIsBlank() {
-		ResponseStatusException exception = assertThrowsBadRequest(
-				new CreateNotificationRequest(" ", TYPE, MESSAGE)
-		);
-
-		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+		assertThrowsInvalid(new NotificationMessage(" ", TYPE, MESSAGE));
 	}
 
 	@Test
 	void createShouldFailWhenTypeIsBlank() {
-		ResponseStatusException exception = assertThrowsBadRequest(
-				new CreateNotificationRequest(LOGIN, " ", MESSAGE)
-		);
-
-		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+		assertThrowsInvalid(new NotificationMessage(LOGIN, " ", MESSAGE));
 	}
 
 	@Test
 	void createShouldFailWhenMessageIsBlank() {
-		ResponseStatusException exception = assertThrowsBadRequest(
-				new CreateNotificationRequest(LOGIN, TYPE, " ")
-		);
-
-		assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+		assertThrowsInvalid(new NotificationMessage(LOGIN, TYPE, " "));
 	}
 
-	private ResponseStatusException assertThrowsBadRequest(CreateNotificationRequest request) {
-		return org.junit.jupiter.api.Assertions.assertThrows(
-				ResponseStatusException.class,
-				() -> notificationService.createNotification(request)
+	private void assertThrowsInvalid(NotificationMessage message) {
+		org.junit.jupiter.api.Assertions.assertThrows(
+				IllegalArgumentException.class,
+				() -> notificationService.createNotification(message)
 		);
 	}
 

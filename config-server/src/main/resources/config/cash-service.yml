@@ -38,10 +38,13 @@ spring:
             url: http://accounts-service:8081
             connect-timeout: 2000
             read-timeout: 5000
-          notifications-service:
-            url: http://notifications-service:8084
-            connect-timeout: 2000
-            read-timeout: 5000
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 10
 
 resilience4j:
   circuitbreaker:
@@ -52,14 +55,9 @@ resilience4j:
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 10s
-      notifications-service:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 10
-        minimum-number-of-calls: 5
-        failure-rate-threshold: 50
-        wait-duration-in-open-state: 10s
-
 app:
+  kafka:
+    notification-topic: bank.notifications
   outbox:
     dispatch-delay: PT5S
     batch-size: 20

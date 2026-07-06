@@ -35,12 +35,6 @@ data:
                 "uri": "http://transfer-service:8083",
                 "predicates": ["Path=/api/transfer/**"],
                 "filters": ["StripPrefix=2"]
-              },
-              {
-                "id": "notifications-service",
-                "uri": "http://notifications-service:8084",
-                "predicates": ["Path=/api/notifications/**"],
-                "filters": ["StripPrefix=2"]
               }
             ]
           }
