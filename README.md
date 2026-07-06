@@ -4,6 +4,7 @@ Multi-module Spring Boot application for a simple online bank (accounts, cash op
 
 Project modules:
 
+- notification-api
 - config-server
 - discovery-server
 - gateway-service
@@ -27,6 +28,8 @@ Project modules:
 - Thymeleaf
 - Spring Data JPA
 - PostgreSQL
+- Apache Kafka
+- Spring Kafka
 - Keycloak
 - Spring Cloud Contract
 - Testcontainers
@@ -34,6 +37,16 @@ Project modules:
 - Docker Compose
 - Kubernetes
 - Helm
+
+## Kafka Notifications
+
+Notifications are sent without REST through Kafka topic `bank.notifications`:
+
+`Accounts/Cash/Transfer -> outbox -> bank.notifications -> Notifications -> PostgreSQL`
+
+Accounts, Cash and Transfer publish `NotificationMessage` JSON with `recipientLogin`, `type` and `message` fields. The Notifications service consumes messages with `@KafkaListener` and consumer group `notifications-service`. The main Kafka settings are `SPRING_KAFKA_BOOTSTRAP_SERVERS` and `APP_KAFKA_NOTIFICATION_TOPIC`.
+
+Kafka interaction uses at-least-once delivery. Notifications continues from the committed Kafka offset after restart; duplicate processing is theoretically possible.
 
 ## Build
 
@@ -81,7 +94,6 @@ Services and ports:
 - accounts-service :8081
 - cash-service :8082
 - transfer-service :8083
-- notifications-service :8084
 - postgres :5433 (host) -> 5432 (container)
 - keycloak :8089 (host) -> 8080 (container)
 
@@ -96,6 +108,7 @@ Kubernetes deployment is located in `helm/my-bank`.
 Subcharts:
 
 - postgres
+- kafka
 - keycloak
 - accounts-service
 - cash-service
@@ -105,6 +118,8 @@ Subcharts:
 - front-ui
 
 In Kubernetes, config-server and discovery-server are not started. Kubernetes Services/DNS are used instead of Eureka, ConfigMaps and Secrets are used instead of Spring Cloud Config.
+
+The umbrella chart deploys a single-node Kafka 3.9.1 broker in KRaft mode. Kafka data is stored on a persistent volume, so topic messages remain available after the Kafka pod is restarted. The `bank.notifications` topic is created during Helm install or upgrade.
 
 Build application and images:
 
@@ -137,7 +152,11 @@ Check:
 ```bash
 kubectl get pods -n my-bank
 kubectl get svc -n my-bank
+
+kubectl exec -n my-bank kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
 ```
+
+The topic list must contain `bank.notifications`.
 
 Access front-ui and Keycloak:
 
@@ -172,7 +191,7 @@ kubectl delete namespace my-bank
 
 ## Run Locally from IDE
 
-PostgreSQL and Keycloak must be available.
+PostgreSQL, Keycloak and Kafka must be available.
 
 Start order:
 
@@ -233,6 +252,9 @@ Test types:
 - unit tests (JUnit 5, Mockito)
 - Spring Cloud Contract: cash-service consumer vs accounts-service provider (deposit contract)
 - Testcontainers: accounts-service integration test with PostgreSQL
+- Testcontainers: CashOutboxDispatcher producer integration test with Kafka
+- Testcontainers: Notifications Kafka listener integration test with Kafka and PostgreSQL
+- NotificationMessage JSON serialization/schema test
 - Helm tests: PostgreSQL, Keycloak and service availability in Kubernetes
 
 Run Helm tests after Kubernetes deployment:
