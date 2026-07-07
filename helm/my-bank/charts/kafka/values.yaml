@@ -10,4 +10,5 @@ storage:
 
 topic:
   name: bank.notifications
+  dltName: bank.notifications.DLT
   partitions: 1

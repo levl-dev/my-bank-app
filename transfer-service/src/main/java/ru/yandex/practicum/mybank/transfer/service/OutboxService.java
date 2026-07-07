@@ -8,8 +8,6 @@ import ru.yandex.practicum.mybank.transfer.entity.OutboxStatus;
 import ru.yandex.practicum.mybank.transfer.repository.OutboxEventRepository;
 import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
-import java.time.LocalDateTime;
-
 @Service
 public class OutboxService {
 
@@ -24,14 +22,11 @@ public class OutboxService {
 	public void saveNotificationEvent(String eventType, NotificationMessage request) {
 		try {
 			String payload = objectMapper.writeValueAsString(request);
-			LocalDateTime now = LocalDateTime.now();
 			OutboxEvent event = new OutboxEvent();
 			event.setEventType(eventType);
 			event.setPayload(payload);
 			event.setStatus(OutboxStatus.NEW);
 			event.setAttempts(0);
-			event.setCreatedAt(now);
-			event.setUpdatedAt(now);
 			outboxEventRepository.save(event);
 		} catch (JsonProcessingException exception) {
 			throw new IllegalStateException("Failed to serialize notification event", exception);

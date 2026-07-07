@@ -32,7 +32,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.never;
@@ -64,6 +66,7 @@ class KafkaProducerIntegrationTest {
 
 	@org.springframework.beans.factory.annotation.Autowired
 	private KafkaTemplate<String, NotificationMessage> kafkaTemplate;
+	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@Test
 	void shouldSendNotificationMessageToKafka() throws Exception {
@@ -74,21 +77,21 @@ class KafkaProducerIntegrationTest {
 		OutboxProcessingService outboxProcessingService = Mockito.mock(OutboxProcessingService.class);
 		when(outboxProcessingService.claimBatch()).thenReturn(List.of(event));
 		CashOutboxDispatcher dispatcher = new CashOutboxDispatcher(
-				outboxProcessingService, kafkaTemplate, new ObjectMapper(), TOPIC
+				outboxProcessingService, kafkaTemplate, objectMapper, TOPIC
 		);
 
 		dispatcher.dispatch();
 
 		try (KafkaConsumer<String, NotificationMessage> consumer = createConsumer()) {
 			consumer.subscribe(Collections.singleton(TOPIC));
-			ConsumerRecord<String, NotificationMessage> record = null;
-			long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
-			while (record == null && System.nanoTime() < deadline) {
+			AtomicReference<ConsumerRecord<String, NotificationMessage>> received = new AtomicReference<>();
+			await().atMost(Duration.ofSeconds(15)).until(() -> {
 				for (ConsumerRecord<String, NotificationMessage> candidate : consumer.poll(Duration.ofMillis(500))) {
-					record = candidate;
-					break;
+					received.compareAndSet(null, candidate);
 				}
-			}
+				return received.get() != null;
+			});
+			ConsumerRecord<String, NotificationMessage> record = received.get();
 
 			assertNotNull(record, "Notification was not received from Kafka");
 			assertEquals("42", record.key());
@@ -105,7 +108,7 @@ class KafkaProducerIntegrationTest {
 		OutboxEvent event = new OutboxEvent();
 		event.setId(id);
 		event.setEventType(message.type());
-		event.setPayload(new ObjectMapper().writeValueAsString(message));
+		event.setPayload(objectMapper.writeValueAsString(message));
 		event.setStatus(OutboxStatus.IN_PROGRESS);
 		event.setAttempts(0);
 		event.setCreatedAt(LocalDateTime.now());

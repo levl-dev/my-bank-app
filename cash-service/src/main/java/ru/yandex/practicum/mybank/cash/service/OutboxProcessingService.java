@@ -3,6 +3,7 @@ package ru.yandex.practicum.mybank.cash.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Value;
+import org.hibernate.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.mybank.cash.entity.OutboxEvent;
@@ -38,29 +39,16 @@ public class OutboxProcessingService {
 
 	@Transactional
 	public List<OutboxEvent> claimBatch() {
-		@SuppressWarnings("unchecked")
-		List<Long> ids = entityManager.createNativeQuery(
-				"SELECT id FROM outbox_events WHERE status IN ('NEW', 'FAILED') AND attempts < :maxAttempts "
+		List<OutboxEvent> events = entityManager.unwrap(Session.class).createNativeQuery(
+				"SELECT * FROM outbox_events WHERE status IN ('NEW', 'FAILED') AND attempts < :maxAttempts "
 						+ "ORDER BY created_at ASC LIMIT :batchSize FOR UPDATE SKIP LOCKED"
-		)
+				, OutboxEvent.class)
 				.setParameter("maxAttempts", maxAttempts)
 				.setParameter("batchSize", batchSize)
 				.getResultList();
 
-		if (ids.isEmpty()) {
-			return List.of();
-		}
-
-		List<OutboxEvent> events = entityManager.createQuery(
-				"SELECT e FROM OutboxEvent e WHERE e.id IN :ids", OutboxEvent.class
-		)
-				.setParameter("ids", ids)
-				.getResultList();
-
-		LocalDateTime now = LocalDateTime.now();
 		for (OutboxEvent event : events) {
 			event.setStatus(OutboxStatus.IN_PROGRESS);
-			event.setUpdatedAt(now);
 		}
 		entityManager.flush();
 		return events;
@@ -71,7 +59,6 @@ public class OutboxProcessingService {
 		OutboxEvent event = outboxEventRepository.findById(eventId)
 				.orElseThrow(() -> new IllegalStateException("Outbox event not found: " + eventId));
 		event.setStatus(OutboxStatus.SENT);
-		event.setUpdatedAt(LocalDateTime.now());
 	}
 
 	@Transactional
@@ -80,7 +67,6 @@ public class OutboxProcessingService {
 				.orElseThrow(() -> new IllegalStateException("Outbox event not found: " + eventId));
 		event.setAttempts(event.getAttempts() + 1);
 		event.setStatus(OutboxStatus.FAILED);
-		event.setUpdatedAt(LocalDateTime.now());
 	}
 
 	@Transactional

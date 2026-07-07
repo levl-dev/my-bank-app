@@ -21,6 +21,7 @@ kafka:
     size: 1Gi
   topic:
     name: bank.notifications
+    dltName: bank.notifications.DLT
     partitions: 1
 
 keycloak:

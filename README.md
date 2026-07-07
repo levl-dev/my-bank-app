@@ -40,7 +40,7 @@ Project modules:
 
 ## Kafka Notifications
 
-Notifications are sent without REST through Kafka topic `bank.notifications`:
+Notifications are sent without REST through Kafka topic `bank.notifications`; failed poison records are retried and then published to `bank.notifications.DLT`:
 
 `Accounts/Cash/Transfer -> outbox -> bank.notifications -> Notifications -> PostgreSQL`
 
@@ -119,7 +119,7 @@ Subcharts:
 
 In Kubernetes, config-server and discovery-server are not started. Kubernetes Services/DNS are used instead of Eureka, ConfigMaps and Secrets are used instead of Spring Cloud Config.
 
-The umbrella chart deploys a single-node Kafka 3.9.1 broker in KRaft mode. Kafka data is stored on a persistent volume, so topic messages remain available after the Kafka pod is restarted. The `bank.notifications` topic is created during Helm install or upgrade.
+The umbrella chart deploys a single-node Kafka 3.9.1 broker in KRaft mode. Kafka data is stored on a persistent volume, so topic messages remain available after the Kafka pod is restarted. The `bank.notifications` and `bank.notifications.DLT` topics are created during Helm install or upgrade. Notifications exposes Actuator liveness and Kafka-aware readiness probes directly on its pod port.
 
 Build application and images:
 
@@ -156,7 +156,7 @@ kubectl get svc -n my-bank
 kubectl exec -n my-bank kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
 ```
 
-The topic list must contain `bank.notifications`.
+The topic list must contain `bank.notifications` and `bank.notifications.DLT`.
 
 Access front-ui and Keycloak:
 

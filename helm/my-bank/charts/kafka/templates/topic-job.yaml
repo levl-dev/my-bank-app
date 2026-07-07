@@ -37,3 +37,10 @@ spec:
                 --topic {{ .Values.topic.name | quote }} \
                 --partitions {{ .Values.topic.partitions }} \
                 --replication-factor 1
+              /opt/kafka/bin/kafka-topics.sh \
+                --bootstrap-server kafka:9092 \
+                --create \
+                --if-not-exists \
+                --topic {{ .Values.topic.dltName | quote }} \
+                --partitions {{ .Values.topic.partitions }} \
+                --replication-factor 1

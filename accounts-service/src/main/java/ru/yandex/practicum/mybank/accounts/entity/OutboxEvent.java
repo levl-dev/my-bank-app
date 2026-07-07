@@ -7,14 +7,19 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "outbox_events")
 @Getter
 @Setter
@@ -39,8 +44,10 @@ public class OutboxEvent {
 	private int attempts;
 
 	@Column(name = "created_at", nullable = false)
+	@CreatedDate
 	private LocalDateTime createdAt;
 
 	@Column(name = "updated_at", nullable = false)
+	@LastModifiedDate
 	private LocalDateTime updatedAt;
 }

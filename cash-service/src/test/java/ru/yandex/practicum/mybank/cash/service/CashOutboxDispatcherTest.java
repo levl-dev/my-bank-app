@@ -15,6 +15,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,6 +67,26 @@ class CashOutboxDispatcherTest {
 		dispatcher.dispatch();
 
 		verify(outboxProcessingService).markFailed(1L);
+	}
+
+	@Test
+	void dispatchShouldRestoreInterruptFlagAndMarkEventAsFailed() throws Exception {
+		OutboxEvent event = newEvent(OutboxStatus.IN_PROGRESS, 0);
+		when(outboxProcessingService.claimBatch()).thenReturn(List.of(event));
+		CompletableFuture<?> interruptedFuture = mock(CompletableFuture.class);
+		when(interruptedFuture.get()).thenThrow(new InterruptedException("interrupted"));
+		when(kafkaTemplate.send("bank.notifications", "1", NOTIFICATION_MESSAGE))
+				.thenReturn((CompletableFuture) interruptedFuture);
+
+		try {
+			dispatcher.dispatch();
+
+			assertTrue(Thread.currentThread().isInterrupted());
+			verify(outboxProcessingService).markFailed(1L);
+			verify(outboxProcessingService, never()).markSent(1L);
+		} finally {
+			Thread.interrupted();
+		}
 	}
 
 	private OutboxEvent newEvent(OutboxStatus status, int attempts) throws Exception {
