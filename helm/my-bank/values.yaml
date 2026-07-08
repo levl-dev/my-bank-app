@@ -11,6 +11,19 @@ postgres:
     password: "123456"
     database: my_bank
 
+kafka:
+  replicaCount: 1
+  image:
+    repository: apache/kafka
+    tag: "3.9.1"
+    pullPolicy: IfNotPresent
+  storage:
+    size: 1Gi
+  topic:
+    name: bank.notifications
+    dltName: bank.notifications.DLT
+    partitions: 1
+
 keycloak:
   replicaCount: 1
   image:

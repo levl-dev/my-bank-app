@@ -8,7 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
-import ru.yandex.practicum.mybank.cash.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
 import ru.yandex.practicum.mybank.cash.entity.OperationStatus;
@@ -56,7 +56,7 @@ class CashServiceTest {
 		verify(cashOperationStateService).completeOperationAndSaveOutbox(
 				pendingOperation,
 				"CASH_DEPOSIT",
-				new CreateNotificationRequest(LOGIN, "CASH_DEPOSIT", "Deposit completed: " + AMOUNT_100)
+				new NotificationMessage(LOGIN, "CASH_DEPOSIT", "Deposit completed: " + AMOUNT_100)
 		);
 	}
 
@@ -90,7 +90,7 @@ class CashServiceTest {
 		verify(cashOperationStateService).completeOperationAndSaveOutbox(
 				pendingOperation,
 				"CASH_WITHDRAW",
-				new CreateNotificationRequest(LOGIN, "CASH_WITHDRAW", "Withdraw completed: " + AMOUNT_50)
+				new NotificationMessage(LOGIN, "CASH_WITHDRAW", "Withdraw completed: " + AMOUNT_50)
 		);
 	}
 

@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.accounts.entity.Account;
 import ru.yandex.practicum.mybank.accounts.service.AccountService;
+import ru.yandex.practicum.mybank.accounts.service.OutboxProcessingService;
+import ru.yandex.practicum.mybank.accounts.service.OutboxService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,6 +36,12 @@ public abstract class BaseAccountsContractTest {
 
 	@MockBean
 	private AccountService accountService;
+
+	@MockBean
+	private OutboxProcessingService outboxProcessingService;
+
+	@MockBean
+	private OutboxService outboxService;
 
 	@BeforeEach
 	void setUpContractTest() {

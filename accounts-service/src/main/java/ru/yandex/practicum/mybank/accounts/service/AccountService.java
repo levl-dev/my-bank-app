@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.accounts.dto.OtherAccountResponse;
 import ru.yandex.practicum.mybank.accounts.entity.Account;
 import ru.yandex.practicum.mybank.accounts.repository.AccountRepository;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,9 +18,11 @@ import java.util.List;
 public class AccountService {
 
 	private final AccountRepository accountRepository;
+	private final OutboxService outboxService;
 
-	public AccountService(AccountRepository accountRepository) {
+	public AccountService(AccountRepository accountRepository, OutboxService outboxService) {
 		this.accountRepository = accountRepository;
+		this.outboxService = outboxService;
 	}
 
 	public Account getCurrentAccount(String login) {
@@ -27,12 +30,18 @@ public class AccountService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
 	}
 
+	@Transactional
 	public Account updateCurrentAccount(String login, String fullName, LocalDate birthDate) {
 		validateAccountData(fullName, birthDate);
 		Account account = getCurrentAccount(login);
 		account.setFullName(fullName);
 		account.setBirthDate(birthDate);
-		return accountRepository.save(account);
+		Account saved = accountRepository.save(account);
+		outboxService.saveNotificationEvent(
+				"ACCOUNT_UPDATED",
+				new NotificationMessage(login, "ACCOUNT_UPDATED", "Account details updated")
+		);
+		return saved;
 	}
 
 	public List<OtherAccountResponse> getOtherAccounts(String login) {

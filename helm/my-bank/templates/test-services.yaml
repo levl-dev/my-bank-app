@@ -20,6 +20,5 @@ spec:
           curl -sf --connect-timeout 10 http://accounts-service:8081/ping
           curl -sf --connect-timeout 10 http://cash-service:8082/ping
           curl -sf --connect-timeout 10 http://transfer-service:8083/ping
-          curl -sf --connect-timeout 10 http://notifications-service:8084/ping
           curl -sf --connect-timeout 10 http://gateway-service:8085/ping
           curl -sf --connect-timeout 10 http://front-ui:8080/ping

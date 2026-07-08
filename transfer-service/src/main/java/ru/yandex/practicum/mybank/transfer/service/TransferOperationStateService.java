@@ -2,7 +2,7 @@ package ru.yandex.practicum.mybank.transfer.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.transfer.entity.OperationStatus;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
 import ru.yandex.practicum.mybank.transfer.repository.TransferOperationRepository;
@@ -36,8 +36,8 @@ public class TransferOperationStateService {
 	@Transactional
 	public void completeOperationAndSaveOutbox(
 			TransferOperation operation,
-			CreateNotificationRequest sentNotification,
-			CreateNotificationRequest receivedNotification
+			NotificationMessage sentNotification,
+			NotificationMessage receivedNotification
 	) {
 		operation.setStatus(OperationStatus.COMPLETED);
 		operation.setUpdatedAt(LocalDateTime.now());

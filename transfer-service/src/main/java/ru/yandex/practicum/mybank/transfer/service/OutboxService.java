@@ -3,12 +3,10 @@ package ru.yandex.practicum.mybank.transfer.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
-import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxEvent;
 import ru.yandex.practicum.mybank.transfer.entity.OutboxStatus;
 import ru.yandex.practicum.mybank.transfer.repository.OutboxEventRepository;
-
-import java.time.LocalDateTime;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 @Service
 public class OutboxService {
@@ -21,17 +19,14 @@ public class OutboxService {
 		this.objectMapper = objectMapper;
 	}
 
-	public void saveNotificationEvent(String eventType, CreateNotificationRequest request) {
+	public void saveNotificationEvent(String eventType, NotificationMessage request) {
 		try {
 			String payload = objectMapper.writeValueAsString(request);
-			LocalDateTime now = LocalDateTime.now();
 			OutboxEvent event = new OutboxEvent();
 			event.setEventType(eventType);
 			event.setPayload(payload);
 			event.setStatus(OutboxStatus.NEW);
 			event.setAttempts(0);
-			event.setCreatedAt(now);
-			event.setUpdatedAt(now);
 			outboxEventRepository.save(event);
 		} catch (JsonProcessingException exception) {
 			throw new IllegalStateException("Failed to serialize notification event", exception);

@@ -1,0 +1,88 @@
+package ru.yandex.practicum.mybank.accounts.service;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Value;
+import org.hibernate.Session;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.mybank.accounts.entity.OutboxEvent;
+import ru.yandex.practicum.mybank.accounts.entity.OutboxStatus;
+import ru.yandex.practicum.mybank.accounts.repository.OutboxEventRepository;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class OutboxProcessingService {
+
+	@PersistenceContext
+	private EntityManager entityManager;
+
+	private final OutboxEventRepository outboxEventRepository;
+	private final int batchSize;
+	private final int maxAttempts;
+	private final Duration inProgressTimeout;
+
+	public OutboxProcessingService(
+			OutboxEventRepository outboxEventRepository,
+			@Value("${app.outbox.batch-size:20}") int batchSize,
+			@Value("${app.outbox.max-attempts:5}") int maxAttempts,
+			@Value("${app.outbox.in-progress-timeout:PT5M}") Duration inProgressTimeout
+	) {
+		this.outboxEventRepository = outboxEventRepository;
+		this.batchSize = batchSize;
+		this.maxAttempts = maxAttempts;
+		this.inProgressTimeout = inProgressTimeout;
+	}
+
+	@Transactional
+	public List<OutboxEvent> claimBatch() {
+		List<OutboxEvent> events = entityManager.unwrap(Session.class).createNativeQuery(
+				"SELECT * FROM outbox_events WHERE status IN ('NEW', 'FAILED') AND attempts < :maxAttempts "
+						+ "ORDER BY created_at ASC LIMIT :batchSize FOR UPDATE SKIP LOCKED"
+				, OutboxEvent.class)
+				.setParameter("maxAttempts", maxAttempts)
+				.setParameter("batchSize", batchSize)
+				.getResultList();
+
+		for (OutboxEvent event : events) {
+			event.setStatus(OutboxStatus.IN_PROGRESS);
+		}
+		entityManager.flush();
+		return events;
+	}
+
+	@Transactional
+	public void markSent(Long eventId) {
+		OutboxEvent event = findEvent(eventId);
+		event.setStatus(OutboxStatus.SENT);
+	}
+
+	@Transactional
+	public void markFailed(Long eventId) {
+		OutboxEvent event = findEvent(eventId);
+		event.setAttempts(event.getAttempts() + 1);
+		event.setStatus(OutboxStatus.FAILED);
+	}
+
+	@Transactional
+	public int recoverStuckInProgress() {
+		LocalDateTime threshold = LocalDateTime.now().minus(inProgressTimeout);
+		return entityManager.createQuery(
+				"UPDATE OutboxEvent e SET e.status = :failed, e.attempts = e.attempts + 1, e.updatedAt = :now "
+						+ "WHERE e.status = :inProgress AND e.updatedAt < :threshold"
+		)
+				.setParameter("failed", OutboxStatus.FAILED)
+				.setParameter("inProgress", OutboxStatus.IN_PROGRESS)
+				.setParameter("now", LocalDateTime.now())
+				.setParameter("threshold", threshold)
+				.executeUpdate();
+	}
+
+	private OutboxEvent findEvent(Long eventId) {
+		return outboxEventRepository.findById(eventId)
+				.orElseThrow(() -> new IllegalStateException("Outbox event not found: " + eventId));
+	}
+}

@@ -6,3 +6,8 @@ spring:
 
 server:
   port: 8084
+
+app:
+  kafka:
+    notification-topic: bank.notifications
+    notification-dlt-topic: bank.notifications.DLT

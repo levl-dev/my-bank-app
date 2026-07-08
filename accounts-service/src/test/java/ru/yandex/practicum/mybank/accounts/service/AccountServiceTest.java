@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.accounts.entity.Account;
 import ru.yandex.practicum.mybank.accounts.repository.AccountRepository;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,6 +37,9 @@ class AccountServiceTest {
 
 	@Mock
 	private AccountRepository accountRepository;
+
+	@Mock
+	private OutboxService outboxService;
 
 	@InjectMocks
 	private AccountService accountService;
@@ -74,6 +78,10 @@ class AccountServiceTest {
 		assertEquals(FULL_NAME2, result.getFullName());
 		assertEquals(newBirthDate, result.getBirthDate());
 		verify(accountRepository).save(account);
+		verify(outboxService).saveNotificationEvent(
+				"ACCOUNT_UPDATED",
+				new NotificationMessage(LOGIN, "ACCOUNT_UPDATED", "Account details updated")
+		);
 	}
 
 	@Test

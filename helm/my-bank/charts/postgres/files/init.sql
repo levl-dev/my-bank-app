@@ -19,6 +19,19 @@ VALUES
     ('anna', 'Anna Smirnova', '1995-03-03', 700.00, 0)
 ON CONFLICT (login) DO NOTHING;
 
+CREATE TABLE IF NOT EXISTS accounts.outbox_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_type VARCHAR(100) NOT NULL,
+    payload TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_accounts_outbox_events_status_attempts
+    ON accounts.outbox_events (status, attempts);
+
 CREATE TABLE IF NOT EXISTS notifications.notifications (
     id BIGSERIAL PRIMARY KEY,
     recipient_login VARCHAR(100) NOT NULL,

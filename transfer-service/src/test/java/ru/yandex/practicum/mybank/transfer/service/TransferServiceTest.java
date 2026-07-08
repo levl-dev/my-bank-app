@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
-import ru.yandex.practicum.mybank.transfer.dto.CreateNotificationRequest;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.transfer.entity.OperationStatus;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
 
@@ -54,12 +54,12 @@ class TransferServiceTest {
 		verify(transferRemoteService).transferInAccounts(request);
 		verify(transferOperationStateService).completeOperationAndSaveOutbox(
 				pendingOperation,
-				new CreateNotificationRequest(
+				new NotificationMessage(
 						FROM_LOGIN,
 						"TRANSFER_SENT",
 						"Transfer sent to " + TO_LOGIN + ": " + AMOUNT_50
 				),
-				new CreateNotificationRequest(
+				new NotificationMessage(
 						TO_LOGIN,
 						"TRANSFER_RECEIVED",
 						"Transfer received from " + FROM_LOGIN + ": " + AMOUNT_50

@@ -6,3 +6,12 @@ spring:
 
 server:
   port: 8081
+
+app:
+  kafka:
+    notification-topic: bank.notifications
+  outbox:
+    dispatch-delay: PT5S
+    batch-size: 20
+    max-attempts: 5
+    in-progress-timeout: PT5M

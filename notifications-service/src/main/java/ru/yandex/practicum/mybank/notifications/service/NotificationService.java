@@ -2,11 +2,8 @@ package ru.yandex.practicum.mybank.notifications.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import ru.yandex.practicum.mybank.notifications.dto.CreateNotificationRequest;
-import ru.yandex.practicum.mybank.notifications.dto.NotificationResponse;
+import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.notifications.entity.Notification;
 import ru.yandex.practicum.mybank.notifications.repository.NotificationRepository;
 
@@ -23,29 +20,28 @@ public class NotificationService {
 		this.notificationRepository = notificationRepository;
 	}
 
-	public NotificationResponse createNotification(CreateNotificationRequest request) {
-		validateRequest(request);
+	public void createNotification(NotificationMessage message) {
+		validateMessage(message);
 		Notification notification = new Notification(
-				request.recipientLogin(),
-				request.type(),
-				request.message(),
+				message.recipientLogin(),
+				message.type(),
+				message.message(),
 				LocalDateTime.now()
 		);
 		Notification saved = notificationRepository.save(notification);
 		log.info("Notification created: recipient={}, type={}, message={}",
 				saved.getRecipientLogin(), saved.getType(), saved.getMessage());
-		return NotificationResponse.from(saved);
 	}
 
-	private void validateRequest(CreateNotificationRequest request) {
-		if (request.recipientLogin() == null || request.recipientLogin().isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "recipientLogin must not be blank");
+	private void validateMessage(NotificationMessage message) {
+		if (message.recipientLogin() == null || message.recipientLogin().isBlank()) {
+			throw new IllegalArgumentException("recipientLogin must not be blank");
 		}
-		if (request.type() == null || request.type().isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type must not be blank");
+		if (message.type() == null || message.type().isBlank()) {
+			throw new IllegalArgumentException("type must not be blank");
 		}
-		if (request.message() == null || request.message().isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message must not be blank");
+		if (message.message() == null || message.message().isBlank()) {
+			throw new IllegalArgumentException("message must not be blank");
 		}
 	}
 
