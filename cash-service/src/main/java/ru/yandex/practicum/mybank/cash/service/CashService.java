@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mybank.cash.dto.AccountResponse;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
+import ru.yandex.practicum.mybank.cash.metrics.CashMetrics;
 import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
@@ -21,10 +22,13 @@ public class CashService {
 
 	private final CashRemoteService cashRemoteService;
 	private final CashOperationStateService cashOperationStateService;
+	private final CashMetrics cashMetrics;
 
-	public CashService(CashRemoteService cashRemoteService, CashOperationStateService cashOperationStateService) {
+	public CashService(CashRemoteService cashRemoteService, CashOperationStateService cashOperationStateService,
+			CashMetrics cashMetrics) {
 		this.cashRemoteService = cashRemoteService;
 		this.cashOperationStateService = cashOperationStateService;
+		this.cashMetrics = cashMetrics;
 	}
 
 	public AccountResponse deposit(String login, BigDecimal amount) {
@@ -59,6 +63,7 @@ public class CashService {
 			log.warn("Withdrawal rejected for login={}: {}", login, exception.getMessage());
 			log.debug("Withdrawal failure details for login={}", login, exception);
 			cashOperationStateService.failOperation(operation);
+			cashMetrics.recordFailedWithdrawal(login);
 			throw exception;
 		}
 		cashOperationStateService.completeOperationAndSaveOutbox(

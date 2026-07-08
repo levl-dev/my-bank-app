@@ -11,6 +11,7 @@ import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.transfer.entity.OperationStatus;
+import ru.yandex.practicum.mybank.transfer.metrics.TransferMetrics;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
 
 import java.math.BigDecimal;
@@ -36,6 +37,9 @@ class TransferServiceTest {
 
 	@Mock
 	private TransferOperationStateService transferOperationStateService;
+
+	@Mock
+	private TransferMetrics transferMetrics;
 
 	@InjectMocks
 	private TransferService transferService;
@@ -81,6 +85,7 @@ class TransferServiceTest {
 		verify(transferOperationStateService).createPendingOperation(FROM_LOGIN, TO_LOGIN, AMOUNT_50);
 		verify(transferOperationStateService).failOperation(pendingOperation);
 		verify(transferOperationStateService, never()).completeOperationAndSaveOutbox(any(), any(), any());
+		verify(transferMetrics).recordFailedTransfer(FROM_LOGIN, TO_LOGIN);
 	}
 
 	@Test
@@ -97,6 +102,7 @@ class TransferServiceTest {
 		assertThrows(RuntimeException.class, () -> transferService.transfer(FROM_LOGIN, TO_LOGIN, AMOUNT_50));
 
 		verify(transferOperationStateService, never()).failOperation(any());
+		verify(transferMetrics, never()).recordFailedTransfer(any(), any());
 	}
 
 	private TransferOperation pendingOperation() {

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.yandex.practicum.mybank.transfer.dto.AccountResponse;
 import ru.yandex.practicum.mybank.transfer.dto.AccountsTransferRequest;
 import ru.yandex.practicum.mybank.transfer.entity.TransferOperation;
+import ru.yandex.practicum.mybank.transfer.metrics.TransferMetrics;
 import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 import java.math.BigDecimal;
@@ -19,13 +20,16 @@ public class TransferService {
 
 	private final TransferRemoteService transferRemoteService;
 	private final TransferOperationStateService transferOperationStateService;
+	private final TransferMetrics transferMetrics;
 
 	public TransferService(
 			TransferRemoteService transferRemoteService,
-			TransferOperationStateService transferOperationStateService
+			TransferOperationStateService transferOperationStateService,
+			TransferMetrics transferMetrics
 	) {
 		this.transferRemoteService = transferRemoteService;
 		this.transferOperationStateService = transferOperationStateService;
+		this.transferMetrics = transferMetrics;
 	}
 
 	public AccountResponse transfer(String fromLogin, String toLogin, BigDecimal amount) {
@@ -39,6 +43,7 @@ public class TransferService {
 			log.warn("Transfer rejected from login={} to login={}: {}", fromLogin, toLogin, exception.getMessage());
 			log.debug("Transfer failure details from login={} to login={}", fromLogin, toLogin, exception);
 			transferOperationStateService.failOperation(operation);
+			transferMetrics.recordFailedTransfer(fromLogin, toLogin);
 			throw exception;
 		}
 		transferOperationStateService.completeOperationAndSaveOutbox(

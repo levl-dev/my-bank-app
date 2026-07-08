@@ -1,0 +1,37 @@
+{
+  "uid": "my-bank-jvm", "title": "My Bank JVM Overview", "tags": ["my-bank", "jvm"],
+  "schemaVersion": 41, "version": 1, "refresh": "15s", "time": {"from": "now-1h", "to": "now"},
+  "timezone": "browser", "templating": {"list": []}, "annotations": {"list": []},
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "JVM heap memory used", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (instance) (jvm_memory_used_bytes{job=\"my-bank-applications\",area=\"heap\"})", "legendFormat": "{{instance}}"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "JVM live threads", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "jvm_threads_live_threads{job=\"my-bank-applications\"}", "legendFormat": "{{instance}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Process CPU usage", "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "process_cpu_usage{job=\"my-bank-applications\"}", "legendFormat": "{{instance}}"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "System CPU usage", "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "system_cpu_usage{job=\"my-bank-applications\"}", "legendFormat": "{{instance}}"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "GC pause activity", "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (instance) (rate(jvm_gc_pause_seconds_sum{job=\"my-bank-applications\"}[$__rate_interval]))", "legendFormat": "{{instance}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    }
+  ]
+}
