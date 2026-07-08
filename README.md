@@ -30,6 +30,12 @@ Project modules:
 - PostgreSQL
 - Apache Kafka
 - Spring Kafka
+- Spring Boot Actuator
+- Micrometer Tracing
+- Prometheus
+- Grafana
+- Zipkin
+- ELK
 - Keycloak
 - Spring Cloud Contract
 - Testcontainers
@@ -116,6 +122,10 @@ Subcharts:
 - notifications-service
 - gateway-service
 - front-ui
+- zipkin
+- prometheus
+- grafana
+- elk
 
 In Kubernetes, config-server and discovery-server are not started. Kubernetes Services/DNS are used instead of Eureka, ConfigMaps and Secrets are used instead of Spring Cloud Config.
 
@@ -169,6 +179,82 @@ URLs:
 
 - front-ui: http://localhost:30080
 - Keycloak: http://localhost:30089
+
+## Observability
+
+Tracing is enabled for six applications: accounts-service, cash-service, transfer-service, notifications-service, gateway-service and front-ui. HTTP calls, JDBC calls and Kafka producer/consumer calls are traced, and `traceId`/`spanId` are included in application logs.
+
+Open Zipkin:
+
+```bash
+kubectl port-forward -n my-bank svc/zipkin 9411:9411
+```
+
+URL: http://localhost:9411
+
+Search traces by service or span and check request chains between services.
+
+Prometheus scrapes `/actuator/prometheus` from the same six applications. Standard HTTP/JVM metrics are available, plus business metrics:
+
+- `bank_cash_withdrawal_failed_total` with `login`
+- `bank_transfer_failed_total` with `sender` and `recipient`
+- `bank_notification_failed_total` with `login`
+
+Open Prometheus:
+
+```bash
+kubectl port-forward -n my-bank svc/prometheus 9090:9090
+```
+
+URL: http://localhost:9090
+
+Use PromQL queries or open Alerts. Configured alerts:
+
+- `MyBankHighHttp5xxRate` - high HTTP 5xx ratio
+- `MyBankHighHttpP95Latency` - high HTTP p95 latency
+- `MyBankFailedCashWithdrawals` - at least 3 failed withdrawals since application instance start
+- `MyBankFailedTransfers` - at least 3 failed transfers since application instance start
+- `MyBankNotificationProcessingFailures` - at least one final notification processing failure since application instance start
+
+Open Grafana:
+
+```bash
+kubectl port-forward -n my-bank svc/grafana 3000:3000
+```
+
+URL: http://localhost:3000
+
+Credentials: admin / admin
+
+Dashboards are provisioned from Helm:
+
+- My Bank HTTP Overview (`my-bank-http`): RPS, 4xx, 5xx, p50, p95, p99
+- My Bank JVM Overview (`my-bank-jvm`): heap, threads, process/system CPU, GC pause activity
+- My Bank Business Metrics (`my-bank-business`): failed withdrawals by login, failed transfers by sender/recipient, notification failures by login
+
+Applications write JSON logs to Logstash. Elasticsearch index pattern:
+
+`my-bank-logs-*`
+
+Logs contain `service`, `level`, `logger`, `thread`, `message`, `traceId` and `spanId`.
+
+Open Kibana:
+
+```bash
+kubectl port-forward -n my-bank svc/kibana 5601:5601
+```
+
+URL: http://localhost:5601
+
+For Discover, create a Data View:
+
+- Name: My Bank Logs
+- Index pattern: `my-bank-logs-*`
+- Timestamp field: `@timestamp`
+
+The same `traceId` can be searched in Zipkin and Kibana.
+
+Applications expose `/actuator/health` and `/actuator/prometheus`. notifications-service keeps Kubernetes liveness/readiness health groups, with Kafka included in readiness.
 
 Run Helm tests:
 
