@@ -1,0 +1,6 @@
+apiVersion: v2
+name: elk
+description: Single-node Elasticsearch, Logstash and Kibana for My Bank
+type: application
+version: 0.1.0
+appVersion: "8.18.2"

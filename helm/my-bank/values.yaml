@@ -90,3 +90,66 @@ front-ui:
     port: 8080
     nodePort: 30080
   keycloakNodePort: 30089
+
+zipkin:
+  replicaCount: 1
+  image:
+    repository: openzipkin/zipkin
+    tag: "3.5.1"
+    pullPolicy: IfNotPresent
+  service:
+    port: 9411
+
+prometheus:
+  replicaCount: 1
+  image:
+    repository: prom/prometheus
+    tag: "v3.5.0"
+    pullPolicy: IfNotPresent
+  service:
+    port: 9090
+
+grafana:
+  replicaCount: 1
+  image:
+    repository: grafana/grafana
+    tag: "12.0.2"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+  admin:
+    user: admin
+    password: admin
+  prometheusUrl: http://prometheus:9090
+
+elk:
+  elasticsearch:
+    replicaCount: 1
+    image:
+      repository: elasticsearch
+      tag: "8.18.2"
+      pullPolicy: IfNotPresent
+    service:
+      port: 9200
+    javaOpts: "-Xms512m -Xmx512m"
+  logstash:
+    replicaCount: 1
+    image:
+      repository: logstash
+      tag: "8.18.2"
+      pullPolicy: IfNotPresent
+    service:
+      tcpPort: 5000
+      apiPort: 9600
+    javaOpts: "-Xms256m -Xmx256m"
+    elasticsearchUrl: http://elasticsearch:9200
+    index: my-bank-logs
+  kibana:
+    replicaCount: 1
+    image:
+      repository: kibana
+      tag: "8.18.2"
+      pullPolicy: IfNotPresent
+    service:
+      port: 5601
+    elasticsearchUrl: http://elasticsearch:9200
