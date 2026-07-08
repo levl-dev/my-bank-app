@@ -26,7 +26,7 @@ public class SecurityConfig {
 		http
 				.csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/ping").permitAll()
+						.requestMatchers("/actuator/health/**", "/actuator/prometheus", "/ping").permitAll()
 						.requestMatchers("/deposit", "/withdraw").authenticated()
 						.anyRequest().denyAll()
 				)

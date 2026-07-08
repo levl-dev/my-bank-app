@@ -1,5 +1,7 @@
 package ru.yandex.practicum.mybankfront.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
 import org.springframework.web.client.RestClientResponseException;
@@ -20,6 +22,7 @@ import java.util.List;
 
 @Service
 public class MainPageService {
+	private static final Logger log = LoggerFactory.getLogger(MainPageService.class);
 
 	private final AccountsGatewayClient accountsGatewayClient;
 	private final CashGatewayClient cashGatewayClient;
@@ -56,14 +59,17 @@ public class MainPageService {
 	}
 
 	public void deposit(Model model, BigDecimal amount) {
+		log.info("Front UI deposit flow requested, amount={}", amount);
 		processCashOperation(model, amount, true);
 	}
 
 	public void withdraw(Model model, BigDecimal amount) {
+		log.info("Front UI withdrawal flow requested, amount={}", amount);
 		processCashOperation(model, amount, false);
 	}
 
 	public void transfer(Model model, String toLogin, BigDecimal amount) {
+		log.info("Front UI transfer flow requested to login={}, amount={}", toLogin, amount);
 		try {
 			AccountResponse account = transferGatewayClient.transfer(toLogin, amount);
 			fillModel(
@@ -74,6 +80,7 @@ public class MainPageService {
 					null
 			);
 		} catch (RestClientResponseException exception) {
+			log.warn("Front UI transfer flow failed with downstream status={}", exception.getStatusCode());
 			fillModelWithFallback(model, List.of(errorMessageResolver.resolve(exception)), null);
 		}
 	}
@@ -88,6 +95,7 @@ public class MainPageService {
 					: "Снято %s руб".formatted(amount.toPlainString());
 			fillModel(model, account, accountsGatewayClient.getTransferTargets(), info, null);
 		} catch (RestClientResponseException exception) {
+			log.warn("Front UI cash flow failed with downstream status={}", exception.getStatusCode());
 			fillModelWithFallback(model, List.of(errorMessageResolver.resolve(exception)), null);
 		}
 	}

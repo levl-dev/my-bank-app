@@ -1,0 +1,25 @@
+{
+  "uid": "my-bank-business", "title": "My Bank Business Metrics", "tags": ["my-bank", "business"],
+  "schemaVersion": 41, "version": 1, "refresh": "15s", "time": {"from": "now-1h", "to": "now"},
+  "timezone": "browser", "templating": {"list": []}, "annotations": {"list": []},
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Failed cash withdrawals by login", "gridPos": {"h": 9, "w": 8, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (login) (bank_cash_withdrawal_failed_total)", "legendFormat": "{{login}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Failed transfers by sender and recipient", "gridPos": {"h": 9, "w": 8, "x": 8, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (sender, recipient) (bank_transfer_failed_total)", "legendFormat": "{{sender}} -> {{recipient}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Notification failures by login", "gridPos": {"h": 9, "w": 8, "x": 16, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (login) (bank_notification_failed_total)", "legendFormat": "{{login}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []}, "options": {"legend": {"displayMode": "table", "placement": "bottom"}}
+    }
+  ]
+}

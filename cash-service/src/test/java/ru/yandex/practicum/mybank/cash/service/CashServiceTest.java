@@ -12,6 +12,7 @@ import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 import ru.yandex.practicum.mybank.cash.dto.MoneyOperationRequest;
 import ru.yandex.practicum.mybank.cash.entity.CashOperation;
 import ru.yandex.practicum.mybank.cash.entity.OperationStatus;
+import ru.yandex.practicum.mybank.cash.metrics.CashMetrics;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -37,6 +38,9 @@ class CashServiceTest {
 
 	@Mock
 	private CashOperationStateService cashOperationStateService;
+
+	@Mock
+	private CashMetrics cashMetrics;
 
 	@InjectMocks
 	private CashService cashService;
@@ -73,6 +77,7 @@ class CashServiceTest {
 		verify(cashOperationStateService).createPendingOperation(LOGIN, "DEPOSIT", AMOUNT_100);
 		verify(cashOperationStateService).failOperation(pendingOperation);
 		verify(cashOperationStateService, never()).completeOperationAndSaveOutbox(any(), any(), any());
+		verify(cashMetrics, never()).recordFailedWithdrawal(any());
 	}
 
 	@Test
@@ -123,6 +128,7 @@ class CashServiceTest {
 		verify(cashOperationStateService).createPendingOperation(LOGIN, "WITHDRAW", AMOUNT_50);
 		verify(cashOperationStateService).failOperation(pendingOperation);
 		verify(cashOperationStateService, never()).completeOperationAndSaveOutbox(any(), any(), any());
+		verify(cashMetrics).recordFailedWithdrawal(LOGIN);
 	}
 
 	@Test
@@ -139,6 +145,7 @@ class CashServiceTest {
 		assertThrows(RuntimeException.class, () -> cashService.withdraw(LOGIN, AMOUNT_50));
 
 		verify(cashOperationStateService, never()).failOperation(any());
+		verify(cashMetrics, never()).recordFailedWithdrawal(any());
 	}
 
 	private CashOperation pendingOperation(String type, BigDecimal amount) {

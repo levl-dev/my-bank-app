@@ -1,0 +1,57 @@
+groups:
+  - name: my-bank-alerts
+    rules:
+      - alert: MyBankHighHttp5xxRate
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="my-bank-applications",status=~"5..",uri!~"/actuator.*|/ping"}[5m]))
+            /
+            clamp_min(sum(rate(http_server_requests_seconds_count{job="my-bank-applications",uri!~"/actuator.*|/ping"}[5m])), 0.001)
+          ) > 0.05
+          and
+          sum(increase(http_server_requests_seconds_count{job="my-bank-applications",status=~"5..",uri!~"/actuator.*|/ping"}[5m])) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: My Bank HTTP 5xx ratio is high
+          description: More than 5% of application requests are 5xx, with at least 3 errors in 5 minutes.
+
+      - alert: MyBankHighHttpP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="my-bank-applications",uri!~"/actuator.*|/ping"}[5m]))
+          ) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: My Bank HTTP p95 latency is high
+          description: Application-wide HTTP p95 latency has exceeded 1 second for 2 minutes.
+
+      - alert: MyBankFailedCashWithdrawals
+        expr: sum(bank_cash_withdrawal_failed_total) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Multiple cash withdrawals failed
+          description: At least 3 withdrawal operations failed since the application instances started.
+
+      - alert: MyBankFailedTransfers
+        expr: sum(bank_transfer_failed_total) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Multiple transfers failed
+          description: At least 3 transfer operations failed since the application instances started.
+
+      - alert: MyBankNotificationProcessingFailures
+        expr: sum(bank_notification_failed_total) >= 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: Notification processing exhausted its retries
+          description: At least one notification was moved to the DLT since the application instances started.

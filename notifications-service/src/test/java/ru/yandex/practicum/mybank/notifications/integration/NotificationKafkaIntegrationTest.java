@@ -1,5 +1,6 @@
 package ru.yandex.practicum.mybank.notifications.integration;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -65,6 +66,9 @@ class NotificationKafkaIntegrationTest {
 	@Autowired
 	private NotificationRepository notificationRepository;
 
+	@Autowired
+	private MeterRegistry meterRegistry;
+
 	@BeforeEach
 	void setUp() {
 		notificationRepository.deleteAll();
@@ -111,6 +115,8 @@ class NotificationKafkaIntegrationTest {
 			});
 			assertEquals("poison-event", dltRecord.get().key());
 			assertEquals("", dltRecord.get().value().recipientLogin());
+			assertEquals(1.0, meterRegistry.get("bank.notification.failed")
+					.tag("login", "unknown").counter().count());
 		}
 	}
 

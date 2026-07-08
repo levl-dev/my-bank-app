@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logstash-pipeline
+  labels:
+    app: logstash
+    release: {{ .Release.Name }}
+data:
+  logstash.conf: |
+    input {
+      tcp {
+        port => {{ .Values.logstash.service.tcpPort }}
+        codec => json_lines
+      }
+    }
+
+    output {
+      elasticsearch {
+        hosts => ["{{ .Values.logstash.elasticsearchUrl }}"]
+        index => "{{ .Values.logstash.index }}-%{+YYYY.MM.dd}"
+      }
+    }

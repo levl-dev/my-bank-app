@@ -12,16 +12,18 @@ import ru.yandex.practicum.mybank.notification.api.NotificationMessage;
 
 @Configuration
 public class KafkaErrorHandlerConfig {
-
 	@Bean
 	DefaultErrorHandler notificationErrorHandler(
 			KafkaTemplate<String, NotificationMessage> kafkaTemplate,
-			@Value("${app.kafka.notification-dlt-topic:bank.notifications.DLT}") String dltTopic
+			@Value("${app.kafka.notification-dlt-topic:bank.notifications.DLT}") String dltTopic,
+			NotificationRetryListener retryListener
 	) {
 		DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
 				kafkaTemplate,
 				(record, exception) -> new TopicPartition(dltTopic, record.partition())
 		);
-		return new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 2L));
+		DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 2L));
+		errorHandler.setRetryListeners(retryListener);
+		return errorHandler;
 	}
 }

@@ -16,7 +16,7 @@ public class SecurityConfig {
 		http
 				.csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/ping").permitAll()
+						.requestMatchers("/actuator/health/**", "/actuator/prometheus", "/ping").permitAll()
 						.requestMatchers("/internal/accounts/**").hasAuthority("ROLE_accounts.write")
 						.requestMatchers("/me", "/transfer-targets").authenticated()
 						.anyRequest().denyAll()
