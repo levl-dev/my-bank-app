@@ -17,7 +17,8 @@ public class SecurityConfig {
 		http
 				.csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/ping", "/error", "/css/**", "/js/**", "/webjars/**", "/images/**").permitAll()
+						.requestMatchers("/actuator/health/**", "/actuator/prometheus", "/ping", "/error",
+								"/css/**", "/js/**", "/webjars/**", "/images/**").permitAll()
 						.anyRequest().authenticated()
 				)
 				.oauth2Login(Customizer.withDefaults())

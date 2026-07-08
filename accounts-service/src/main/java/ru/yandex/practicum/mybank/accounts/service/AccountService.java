@@ -1,5 +1,7 @@
 package ru.yandex.practicum.mybank.accounts.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,7 @@ import java.util.List;
 
 @Service
 public class AccountService {
+	private static final Logger log = LoggerFactory.getLogger(AccountService.class);
 
 	private final AccountRepository accountRepository;
 	private final OutboxService outboxService;
@@ -32,6 +35,7 @@ public class AccountService {
 
 	@Transactional
 	public Account updateCurrentAccount(String login, String fullName, LocalDate birthDate) {
+		log.debug("Updating account profile for login={}", login);
 		validateAccountData(fullName, birthDate);
 		Account account = getCurrentAccount(login);
 		account.setFullName(fullName);
@@ -41,6 +45,7 @@ public class AccountService {
 				"ACCOUNT_UPDATED",
 				new NotificationMessage(login, "ACCOUNT_UPDATED", "Account details updated")
 		);
+		log.info("Account profile updated for login={}", login);
 		return saved;
 	}
 
@@ -52,6 +57,7 @@ public class AccountService {
 
 	@Transactional
 	public Account deposit(String login, BigDecimal amount) {
+		log.info("Applying deposit for login={}, amount={}", login, amount);
 		validateAmount(amount);
 		Account account = getCurrentAccount(login);
 		account.setBalance(account.getBalance().add(amount));
@@ -60,9 +66,11 @@ public class AccountService {
 
 	@Transactional
 	public Account withdraw(String login, BigDecimal amount) {
+		log.info("Applying withdrawal for login={}, amount={}", login, amount);
 		validateAmount(amount);
 		Account account = getCurrentAccount(login);
 		if (account.getBalance().compareTo(amount) < 0) {
+			log.warn("Withdrawal rejected due to insufficient balance for login={}", login);
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient balance");
 		}
 		account.setBalance(account.getBalance().subtract(amount));
@@ -71,6 +79,7 @@ public class AccountService {
 
 	@Transactional
 	public Account transfer(String fromLogin, String toLogin, BigDecimal amount) {
+		log.info("Applying transfer from login={} to login={}, amount={}", fromLogin, toLogin, amount);
 		validateAmount(amount);
 		if (fromLogin == null || fromLogin.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromLogin must not be blank");
@@ -86,6 +95,7 @@ public class AccountService {
 		Account toAccount = getCurrentAccount(toLogin);
 
 		if (fromAccount.getBalance().compareTo(amount) < 0) {
+			log.warn("Transfer rejected due to insufficient balance for login={}", fromLogin);
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient balance");
 		}
 
